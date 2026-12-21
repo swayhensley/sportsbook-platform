@@ -101,6 +101,10 @@ ODDS_API_KEY=your-the-odds-api-key
 
 M-Pesa / Daraja variables are only required when testing payments. See `apps/api/.env.example` and `.env.example` for the full list.
 
+#### Payments: play money by default
+`PAYMENT_PROVIDER=playmoney` (the default) settles deposits and withdrawals instantly with play money: no payment account, no keys, no real money. It runs through the same ledger, double-entry and idempotency code as a real provider, so load tests and demos behave like production.
+Set `PAYMENT_PROVIDER=mpesa` to use real M-Pesa through Safaricom Daraja instead (needs a Daraja account and the `DARAJA_*` / `MPESA_*` values).
+
 ### 4. Build workspace packages
 
 The API imports compiled output from `@repo/shared` and `@repo/db`. Build them once before the first dev run (and again after pulling shared-package changes):

@@ -1,4 +1,7 @@
+import crypto from "node:crypto";
 import { ConfigurationError } from "@repo/shared";
+
+export type PaymentProvider = "playmoney" | "mpesa";
 
 type AppConfig = {
   databaseUrl: string;
@@ -28,6 +31,8 @@ type AppConfig = {
   riskThresholdReduce: number;
   riskThresholdFlag: number;
   riskThresholdReject: number;
+  // Payments: "playmoney" (default, no real money, no provider account) or "mpesa"
+  paymentProvider: PaymentProvider;
   // M-Pesa / Daraja STK (deposit)
   darajaBaseUrl: string;
   mpesaCallbackUrl: string;
@@ -138,6 +143,21 @@ function getPort(): number {
 }
 
 const nodeEnv = process.env.NODE_ENV ?? "development";
+
+function parsePaymentProvider(value: string | undefined): PaymentProvider {
+  const v = (value ?? "playmoney").trim().toLowerCase();
+  if (v === "playmoney" || v === "mpesa") return v;
+  throw new Error('PAYMENT_PROVIDER must be "playmoney" or "mpesa"');
+}
+const paymentProvider = parsePaymentProvider(process.env.PAYMENT_PROVIDER);
+const usesMpesa = paymentProvider === "mpesa";
+
+// In play-money mode the M-Pesa webhooks are never called by a real provider.
+// If no secret is set, use a random one so those routes reject every caller.
+function webhookSecret(name: string): string {
+  if (usesMpesa) return requireEnv(name);
+  return process.env[name] || crypto.randomBytes(32).toString("hex");
+}
 const redisUrl = optionalUrl("REDIS_URL");
 const mpesaCallbackUrl = optionalUrl("MPESA_CALLBACK_URL");
 const mpesaB2cResultUrl = optionalUrl("MPESA_B2C_RESULT_URL");
@@ -146,13 +166,13 @@ const mpesaB2cTimeoutUrl = optionalUrl("MPESA_B2C_TIMEOUT_URL");
 if (nodeEnv === "production" && !redisUrl) {
   throw new Error("REDIS_URL is required in production");
 }
-if (nodeEnv === "production" && !mpesaCallbackUrl) {
+if (nodeEnv === "production" && usesMpesa && !mpesaCallbackUrl) {
   throw new Error("MPESA_CALLBACK_URL is required in production");
 }
-if (nodeEnv === "production" && !mpesaB2cResultUrl) {
+if (nodeEnv === "production" && usesMpesa && !mpesaB2cResultUrl) {
   throw new Error("MPESA_B2C_RESULT_URL is required in production");
 }
-if (nodeEnv === "production" && !mpesaB2cTimeoutUrl) {
+if (nodeEnv === "production" && usesMpesa && !mpesaB2cTimeoutUrl) {
   throw new Error("MPESA_B2C_TIMEOUT_URL is required in production");
 }
 export const config: AppConfig = {
@@ -191,6 +211,7 @@ export const config: AppConfig = {
   cookieSecure: (process.env.COOKIE_SECURE ?? (nodeEnv === "production" ? "true" : "false")) === "true",
   cookieSameSite: ((process.env.COOKIE_SAMESITE ?? "lax").toLowerCase() as "lax" | "strict" | "none"),
   cookieDomain: process.env.COOKIE_DOMAIN || undefined,
+  paymentProvider,
   // M-Pesa / Daraja STK (deposit)
   darajaBaseUrl: process.env.DARAJA_BASE_URL ?? "https://sandbox.safaricom.co.ke",
   mpesaCallbackUrl: mpesaCallbackUrl ?? "http://localhost:4000/api/v1/webhooks/mpesa",
@@ -203,8 +224,8 @@ export const config: AppConfig = {
   // Cashout off by default — opt-in only.
   cashoutEnabled: process.env.CASHOUT_ENABLED === "true",
   // Webhook shared secrets
-  darajaWebhookSecret: requireEnv("DARAJA_WEBHOOK_SECRET"),
-  darajaB2cWebhookSecret: requireEnv("DARAJA_B2C_WEBHOOK_SECRET"),
+  darajaWebhookSecret: webhookSecret("DARAJA_WEBHOOK_SECRET"),
+  darajaB2cWebhookSecret: webhookSecret("DARAJA_B2C_WEBHOOK_SECRET"),
   resultWebhookSecret: requireEnv("RESULT_WEBHOOK_SECRET"),
 
   withdrawalOtpThreshold: Number(process.env.WITHDRAWAL_OTP_THRESHOLD ?? "5000"),

@@ -4,6 +4,9 @@ import type { Redis } from "ioredis";
 import type { Queue } from "bullmq";
 import { ValidationError, AppError, NotFoundError, ForbiddenError } from "@repo/shared";
 import { DarajaClient } from "../lib/daraja.client.js";
+import { PlayMoneyStkClient, isInstantClient } from "../lib/playmoney.client.js";
+
+type StkClient = Pick<DarajaClient, "stkPush">;
 import { WalletService } from "./wallet.service.js";
 import { redis as redisSingleton } from "../redis.js";
 import { platformQueue } from "../queues.js";
@@ -36,7 +39,7 @@ export interface DarajaCallbackBody {
 }
 
 export interface MpesaServiceDeps {
-  daraja?: DarajaClient;
+  daraja?: StkClient;
   walletService?: WalletService;
   redis?: Redis | null;
   queue?: Queue | null;
@@ -55,7 +58,7 @@ const PROCESSED_TTL = 86400; // 24 h — idempotency fence
 // ── MpesaService ──────────────────────────────────────────────────────────────
 
 export class MpesaService {
-  private daraja: DarajaClient;
+  private daraja: StkClient;
   private walletService: WalletService;
   private redis: Redis | null;
   private queue: Queue | null;
@@ -63,7 +66,9 @@ export class MpesaService {
   private callbackUrl: string;
 
   constructor(deps?: MpesaServiceDeps) {
-    this.daraja = deps?.daraja ?? new DarajaClient();
+    this.daraja =
+      deps?.daraja ??
+      (config.paymentProvider === "playmoney" ? new PlayMoneyStkClient() : new DarajaClient());
     this.walletService = deps?.walletService ?? new WalletService();
     this.redis = deps?.redis !== undefined ? deps.redis : redisSingleton;
     this.queue = deps?.queue !== undefined ? deps.queue : platformQueue;
@@ -151,7 +156,28 @@ export class MpesaService {
       data: { providerReference: checkoutRequestId, providerStatus: "STK_SENT" },
     });
 
-    // 7. Return — front-end polls our status endpoint, never Daraja
+    // 7. Play money: settle now through the same callback path a real provider
+    //    would hit, so the ledger and idempotency rules are identical.
+    if (isInstantClient(this.daraja)) {
+      await this.processWebhookCallback({
+        Body: {
+          stkCallback: {
+            MerchantRequestID: checkoutRequestId,
+            CheckoutRequestID: checkoutRequestId,
+            ResultCode: 0,
+            ResultDesc: "Play money deposit",
+            CallbackMetadata: { Item: [{ Name: "MpesaReceiptNumber", Value: checkoutRequestId }] },
+          },
+        },
+      });
+      return {
+        checkoutRequestId,
+        transactionId: transaction.id,
+        message: "Play money added to your wallet",
+      };
+    }
+
+    // 8. Return — front-end polls our status endpoint, never Daraja
     return {
       checkoutRequestId,
       transactionId: transaction.id,

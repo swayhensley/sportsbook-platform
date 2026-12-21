@@ -4,6 +4,9 @@ import type { Redis } from "ioredis";
 import type { Queue } from "bullmq";
 import { AppError, ValidationError, NotFoundError, ForbiddenError, InsufficientFundsError } from "@repo/shared";
 import { DarajaB2CClient, type DarajaB2CCallbackBody, extractB2CReceipt } from "../lib/daraja-b2c.client.js";
+import { PlayMoneyB2CClient, isInstantClient } from "../lib/playmoney.client.js";
+
+type B2CClient = Pick<DarajaB2CClient, "paymentRequest">;
 import { WalletService } from "./wallet.service.js";
 import { redis as redisSingleton } from "../redis.js";
 import { platformQueue } from "../queues.js";
@@ -21,7 +24,7 @@ export interface WithdrawalContext {
 }
 
 export interface WithdrawalServiceDeps {
-  b2cClient?: DarajaB2CClient;
+  b2cClient?: B2CClient;
   walletService?: WalletService;
   redis?: Redis | null;
   queue?: Queue | null;
@@ -51,7 +54,7 @@ function safeNormalizePhone(phone: string): string | null {
 // ── WithdrawalService ─────────────────────────────────────────────────────────
 
 export class WithdrawalService {
-  private b2cClient: DarajaB2CClient;
+  private b2cClient: B2CClient;
   private walletService: WalletService;
   private redis: Redis | null;
   private queue: Queue | null;
@@ -61,7 +64,9 @@ export class WithdrawalService {
   private otpService: OtpService;
 
   constructor(deps?: WithdrawalServiceDeps) {
-    this.b2cClient = deps?.b2cClient ?? new DarajaB2CClient();
+    this.b2cClient =
+      deps?.b2cClient ??
+      (config.paymentProvider === "playmoney" ? new PlayMoneyB2CClient() : new DarajaB2CClient());
     this.walletService = deps?.walletService ?? new WalletService();
     this.redis = deps?.redis !== undefined ? deps.redis : redisSingleton;
     this.queue = deps?.queue !== undefined ? deps.queue : platformQueue;
@@ -254,6 +259,22 @@ export class WithdrawalService {
     if (this.redis) {
       const ctx: WithdrawalContext = { withdrawalId, userId, amount, status: "PENDING" };
       await this.redis.setex(b2cContextKey(conversationId), B2C_CONTEXT_TTL, JSON.stringify(ctx));
+    }
+
+    // 9. Play money: settle now through the same callback path a real provider
+    //    would hit. The hold placed in step 5 becomes final.
+    if (isInstantClient(this.b2cClient)) {
+      await this.processB2CCallback({
+        Result: {
+          ResultType: 0,
+          ResultCode: 0,
+          ResultDesc: "Play money withdrawal",
+          OriginatorConversationID: withdrawalId,
+          ConversationID: conversationId,
+          TransactionID: conversationId,
+        },
+      });
+      return { withdrawalId, message: "Play money withdrawal completed" };
     }
 
     return {
