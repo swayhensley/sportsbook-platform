@@ -40,7 +40,7 @@ test("Double-entry ledger foundation (real Postgres)", async (t) => {
   });
 
   const reg = await authService.register({ dateOfBirth: "1990-01-01",
-    phone: `0788${rand}`, password: "Ledger123!", email: `ledger_${rand}@undabet.com`, firstName: "Led", lastName: "Ger",
+    phone: `0788${rand}`, password: "Ledger123!", email: `ledger_${rand}@sportsbook.example`, firstName: "Led", lastName: "Ger",
   });
   userId = reg.user.id;
   const wallet = await prisma.wallet.findUniqueOrThrow({ where: { userId } });

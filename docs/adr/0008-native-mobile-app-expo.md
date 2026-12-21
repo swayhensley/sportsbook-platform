@@ -110,7 +110,7 @@ monorepo pattern and matches how `apps/web`'s Next config already reaches into
 
 - **Build**: EAS Build, `preview` profile → a signed **APK** artifact (not an AAB;
   AAB is Play-Store-only). The APK is published to a **versioned download link on
-  the operator domain** (e.g. `undabet.co.ke/app` → `sportsbook-platform-vX.Y.Z.apk`). Play
+  the operator domain** (e.g. `sportsbook.example/app` → `sportsbook-platform-vX.Y.Z.apk`). Play
   Store submission is explicitly **deferred**, not designed out.
 - **MANDATORY corollary — `expo-updates` OTA from the very first build.** A
   sideloaded APK has **no store update channel**: without OTA there is no way to

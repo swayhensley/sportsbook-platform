@@ -156,7 +156,7 @@ Connect Redis deterministically before serving: drop the `NODE_ENV !== "test"` g
 - **Dead code** — `routes/bets.ts` is imported nowhere (only `bets.v1.ts` + `bets/place.route.ts` are mounted); delete to avoid confusion.
 - **Smile Identity KYC** — `SMILE_*` vars are commented out in `.env.example`; no integration. KYC status is *checked* (withdrawal requires it) but nothing *sets* it. Wire before real-money KYC enforcement.
 - **Lint warning** — `<img>` → `next/image` (`apps/web`).
-- **Production creds & domain** — Daraja prod (`DARAJA_*=CHANGE_ME`), domain/CORS (`undabet.com` in env vs `undabet.co.ke` in docs) — operational deploy-time gates per CLAUDE.md §12; track to closure but expected open pre-deploy.
+- **Production creds & domain** — Daraja prod (`DARAJA_*=CHANGE_ME`), domain/CORS (`sportsbook.example` in env vs `sportsbook.example` in docs) — operational deploy-time gates per CLAUDE.md §12; track to closure but expected open pre-deploy.
 
 ---
 

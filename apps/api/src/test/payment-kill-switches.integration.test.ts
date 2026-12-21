@@ -81,8 +81,8 @@ test("Payment kill switches (real Postgres)", async (t) => {
     b2cClient: mockB2C as unknown as DarajaB2CClient,
     redis: null,
     queue: null,
-    b2cResultUrl: "https://test.undabet.com/b2c-result",
-    b2cTimeoutUrl: "https://test.undabet.com/b2c-timeout",
+    b2cResultUrl: "https://test.sportsbook.example/b2c-result",
+    b2cTimeoutUrl: "https://test.sportsbook.example/b2c-timeout",
   });
 
   const app = Fastify({ logger: false });
@@ -123,7 +123,7 @@ test("Payment kill switches (real Postgres)", async (t) => {
     dateOfBirth: "1990-01-01",
     phone,
     password: "Kill12345!",
-    email: `ks_${rand}@undabet.com`,
+    email: `ks_${rand}@sportsbook.example`,
     firstName: "Kill",
     lastName: "Switch",
   });
@@ -144,7 +144,7 @@ test("Payment kill switches (real Postgres)", async (t) => {
     dateOfBirth: "1990-01-01",
     phone: `0766${rand}`,
     password: "Admin12345!",
-    email: `ksadmin_${rand}@undabet.com`,
+    email: `ksadmin_${rand}@sportsbook.example`,
     firstName: "Ad",
     lastName: "Min",
   });

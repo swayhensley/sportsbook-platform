@@ -117,7 +117,7 @@ const sportIds: string[] = [];
 
 async function makeUser(seq: string, opts: { funds?: number; verified?: boolean } = {}) {
   const rand = Math.floor(Math.random() * 1_000_000).toString().padStart(6, "0");
-  const email = `mg_${seq}_${rand}@undabet.com`;
+  const email = `mg_${seq}_${rand}@sportsbook.example`;
   const phone = `07${seq}${rand}`.slice(0, 13);
   const reg = await authService.register({ dateOfBirth: "1990-01-01", phone, password: PASSWORD, email, firstName: "MG", lastName: seq });
   userIds.push(reg.user.id);

@@ -73,7 +73,7 @@ Even once code is GO, real-money launch is blocked on external prerequisites (St
 |---|---|---|
 | M-Pesa Daraja PRODUCTION creds (STK + B2C) | 🔴 OPEN | `.env.example`: `DARAJA_CONSUMER_KEY=CHANGE_ME` (l.35), `DARAJA_B2C_SHORTCODE=CHANGE_ME` (l.50) — placeholders; prod SWAP checklist unfilled |
 | Smile Identity KYC | 🔴 OPEN | `.env.example:71-72` `SMILE_PARTNER_ID`/`SMILE_API_KEY` **commented out** — not wired. Note: withdrawals require `VERIFIED` status (KYC gate exists), but nothing **sets** it without Smile → withdrawals are unreachable in prod until wired |
-| Production domain + CORS lockdown | 🟡 OPEN (mechanism READY) | CORS is allowlist-based, **no wildcard** (`config.ts:133`, `index.ts:97-103` rejects non-allowlisted origins). But `CORS_ORIGIN=https://undabet.com` is a placeholder (docs use `undabet.co.ke`); set the real prod domain + DNS/TLS |
+| Production domain + CORS lockdown | 🟡 OPEN (mechanism READY) | CORS is allowlist-based, **no wildcard** (`config.ts:133`, `index.ts:97-103` rejects non-allowlisted origins). But `CORS_ORIGIN=https://sportsbook.example` is a placeholder (docs use `sportsbook.example`); set the real prod domain + DNS/TLS |
 | Branch ruleset (required checks + reviewers) | 🔴 OPEN | `gh api …/branches/main/protection` → **404 Not Found** — no branch protection; required CI checks and reviews are not enforced (PRs merge straight to main) |
 
 ---

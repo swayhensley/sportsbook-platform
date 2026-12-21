@@ -75,7 +75,7 @@ test("Bonus-first placement draw (real Postgres)", async (t) => {
       dateOfBirth: "1990-01-01",
       phone: `07${seq}${rand}`.slice(0, 13),
       password: "Bonus123!",
-      email: `draw_${seq}_${rand}@undabet.com`,
+      email: `draw_${seq}_${rand}@sportsbook.example`,
       firstName: "D",
       lastName: seq,
     });

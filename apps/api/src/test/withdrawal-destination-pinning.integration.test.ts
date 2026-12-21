@@ -61,8 +61,8 @@ test("withdrawal destination is pinned to the registered phone (real Postgres)",
     b2cClient: mockB2C as unknown as DarajaB2CClient,
     redis: null,
     queue: null,
-    b2cResultUrl: "https://test.undabet.com/b2c-result",
-    b2cTimeoutUrl: "https://test.undabet.com/b2c-timeout",
+    b2cResultUrl: "https://test.sportsbook.example/b2c-result",
+    b2cTimeoutUrl: "https://test.sportsbook.example/b2c-timeout",
   });
 
   const app = Fastify({ logger: false });
@@ -78,7 +78,7 @@ test("withdrawal destination is pinned to the registered phone (real Postgres)",
     dateOfBirth: "1990-01-01",
     phone: registered,
     password: "Withdraw1!",
-    email: `withdraw_pin_${rand}@undabet.com`,
+    email: `withdraw_pin_${rand}@sportsbook.example`,
     firstName: "Pin",
     lastName: "Test",
   });

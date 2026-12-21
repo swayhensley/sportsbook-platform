@@ -154,7 +154,7 @@ test("1 — initiateDeposit creates a PENDING transaction and returns checkoutRe
     redis: redis as any,
     queue: null,
     db: db as any,
-    callbackUrl: "https://test.undabet.com/webhook",
+    callbackUrl: "https://test.sportsbook.example/webhook",
   });
 
   const result = await service.initiateDeposit(USER_ID, 500, "0712345678");
@@ -233,7 +233,7 @@ test("3 — successful webhook credits wallet exactly once via LedgerEntry (insi
     redis: redis as any,
     queue: null,
     db: db as any,
-    callbackUrl: "https://test.undabet.com/webhook",
+    callbackUrl: "https://test.sportsbook.example/webhook",
   });
 
   // Seed Redis with the checkout context so the service can find it
@@ -275,7 +275,7 @@ test("4 — duplicate webhook (same checkoutRequestId) is a no-op — wallet not
     redis: redis as any,
     queue: null,
     db: makeMockDb({}) as any,
-    callbackUrl: "https://test.undabet.com/webhook",
+    callbackUrl: "https://test.sportsbook.example/webhook",
   });
 
   await service.processWebhookCallback(makeSuccessCallbackPayload() as any);
@@ -313,7 +313,7 @@ test("5 — failed ResultCode marks transaction FAILED and wallet is not credite
     redis: redis as any,
     queue: null,
     db: db as any,
-    callbackUrl: "https://test.undabet.com/webhook",
+    callbackUrl: "https://test.sportsbook.example/webhook",
   });
 
   await service.processWebhookCallback(makeFailCallbackPayload() as any);
@@ -383,7 +383,7 @@ test("7 — getDepositStatus returns status from Redis without calling Daraja", 
     redis: redis as any,
     queue: null,
     db: makeMockDb({}) as any,
-    callbackUrl: "https://test.undabet.com/webhook",
+    callbackUrl: "https://test.sportsbook.example/webhook",
   });
 
   const result = await service.getDepositStatus(CHECKOUT_ID, USER_ID);
@@ -401,7 +401,7 @@ test("8 — initiateDeposit rejects amount below KES 100 and above KES 150,000",
     redis: makeMockRedis() as any,
     queue: null,
     db: makeMockDb({}) as any,
-    callbackUrl: "https://test.undabet.com/webhook",
+    callbackUrl: "https://test.sportsbook.example/webhook",
   });
 
   // Below minimum
@@ -433,7 +433,7 @@ test("8 — initiateDeposit rejects amount below KES 100 and above KES 150,000",
     redis: makeMockRedis() as any,
     queue: null,
     db: db as any,
-    callbackUrl: "https://test.undabet.com/webhook",
+    callbackUrl: "https://test.sportsbook.example/webhook",
   });
 
   await assert.doesNotReject(() => svc2.initiateDeposit(USER_ID, 100, "0712345678"));

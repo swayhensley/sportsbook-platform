@@ -268,7 +268,7 @@ export class CasinoService {
 
       // Get secure iframe launch URL
       try {
-        const returnUrl = process.env.CORS_ORIGIN || "https://undabet.com/casino";
+        const returnUrl = process.env.CORS_ORIGIN || "https://sportsbook.example/casino";
         console.log(`[CasinoService] Launching Palace game ${game.externalId} for user ${palaceUserCode}...`);
         const launchUrl = await palaceClient.launchGame(
           palaceUserCode,

@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { Map, Check, RefreshCw } from "lucide-react";
 
 export default function SitemapXMLPage() {
-  const [sitemapData, setSitemapData] = useState(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>https://undabet.com/</loc>\n    <lastmod>2026-06-14</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>1.0</priority>\n  </url>\n  <url>\n    <loc>https://undabet.com/casino</loc>\n    <lastmod>2026-06-14</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>\n</urlset>`);
+  const [sitemapData, setSitemapData] = useState(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>https://sportsbook.example/</loc>\n    <lastmod>2026-06-14</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>1.0</priority>\n  </url>\n  <url>\n    <loc>https://sportsbook.example/casino</loc>\n    <lastmod>2026-06-14</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>\n</urlset>`);
   const [saved, setSaved] = useState(false);
   const [generating, setGenerating] = useState(false);
 
@@ -20,7 +20,7 @@ export default function SitemapXMLPage() {
     setTimeout(() => {
       setGenerating(false);
       // Simulate dynamic generation addition
-      setSitemapData((prev) => prev + `\n  <url>\n    <loc>https://undabet.com/virtuals</loc>\n    <lastmod>2026-06-14</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n  </url>`);
+      setSitemapData((prev) => prev + `\n  <url>\n    <loc>https://sportsbook.example/virtuals</loc>\n    <lastmod>2026-06-14</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n  </url>`);
     }, 1500);
   };
 

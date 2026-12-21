@@ -43,7 +43,7 @@ async function makeUser(rand: string): Promise<{ userId: string; walletId: strin
     dateOfBirth: "1990-01-01",
     phone: `0755${rand}`,
     password: "Recon1!",
-    email: `ledrec_${rand}@undabet.com`,
+    email: `ledrec_${rand}@sportsbook.example`,
     firstName: "Led",
     lastName: "Rec",
   });
@@ -465,8 +465,8 @@ test("RC-9 — in-flight withdrawal reconciles ok:true (reserve is a ledger-back
     b2cClient: mockB2C as never,
     redis: null,
     queue: null,
-    b2cResultUrl: "https://test.undabet.com/b2c-result",
-    b2cTimeoutUrl: "https://test.undabet.com/b2c-timeout",
+    b2cResultUrl: "https://test.sportsbook.example/b2c-result",
+    b2cTimeoutUrl: "https://test.sportsbook.example/b2c-timeout",
   });
   await withdrawalService.requestWithdrawal(userId, 500, `0755${rand}`);
 

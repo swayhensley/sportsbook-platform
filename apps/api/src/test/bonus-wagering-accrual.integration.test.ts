@@ -124,7 +124,7 @@ test("Bonus wagering accrual + min-odds gate (real Postgres)", async (t) => {
       dateOfBirth: "1990-01-01",
       phone: `07${seq}${rand}`.slice(0, 13),
       password: "Wager123!",
-      email: `wager_${seq}_${rand}@undabet.com`,
+      email: `wager_${seq}_${rand}@sportsbook.example`,
       firstName: "W",
       lastName: seq,
     });
@@ -315,7 +315,7 @@ test("Bonus wagering accrual + min-odds gate (real Postgres)", async (t) => {
       dateOfBirth: "1990-01-01",
       phone: `0756${rand}`.slice(0, 13),
       password: "Wager123!",
-      email: `wager_cash_${rand}@undabet.com`,
+      email: `wager_cash_${rand}@sportsbook.example`,
       firstName: "C",
       lastName: "Ash",
     });

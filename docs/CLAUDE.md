@@ -467,7 +467,7 @@ before the relevant phase begins. Do not proceed with assumptions:
 | Do we have Daraja sandbox credentials (consumer key + secret)? | Phase 2 | ❓ Unresolved |
 | Production domain + Cloudflare setup? | Phase 1 deploy | ❓ Unresolved |
 | Is Expo/React Native in scope for launch or post-launch? | Phase 1 mobile | ❓ Unresolved |
-| Admin at subdomain or path? (`admin.undabet.co.ke` vs `/admin`) | Phase 6 | ❓ Unresolved |
+| Admin at subdomain or path? (`admin.sportsbook.example` vs `/admin`) | Phase 6 | ❓ Unresolved |
 | Is there existing user data to migrate from the current Sportsbook Platform site? | Pre-0 | ❓ Unresolved |
 | AWS account ID + region for casino API gateway? | Phase 3+ | ❓ Unresolved |
 | Smile Identity credentials for KYC? | Phase 2 | ❓ Unresolved |

@@ -129,7 +129,7 @@ test("Bonus CLEARED conversion — bonus → cash (real Postgres)", async (t) =>
       dateOfBirth: "1990-01-01",
       phone: `07${seq}${rand}`.slice(0, 13),
       password: "Clear123!",
-      email: `clear_${seq}_${rand}@undabet.com`,
+      email: `clear_${seq}_${rand}@sportsbook.example`,
       firstName: "C",
       lastName: seq,
     });

@@ -94,7 +94,7 @@ test("Admin API integration (real Postgres)", async (t) => {
   const reg = await authService.register({ dateOfBirth: "1990-01-01",
     phone: `0788${rand}`,
     password: "Admin123!@#",
-    email: `admin_${rand}@undabet.com`,
+    email: `admin_${rand}@sportsbook.example`,
     firstName: "Admin",
     lastName: "Metrics",
   });

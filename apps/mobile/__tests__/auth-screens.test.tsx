@@ -113,7 +113,7 @@ describe("login — errors are a designed component", () => {
     renderScreen(<LoginScreen />);
     await waitFor(() => expect(screen.getByTestId("login-submit")).toBeTruthy());
 
-    fireEvent.changeText(screen.getByTestId("login-identifier"), "player@undabet.co.ke");
+    fireEvent.changeText(screen.getByTestId("login-identifier"), "player@sportsbook.example");
     fireEvent.changeText(screen.getByTestId("login-password"), "wrong-password");
     await act(async () => {
       fireEvent.press(screen.getByTestId("login-submit"));

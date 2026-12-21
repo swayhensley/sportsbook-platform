@@ -38,7 +38,7 @@ test("Bonus API surface — /wallets/balance bonusAmount + /wallets/bonus summar
     dateOfBirth: "1990-01-01",
     phone: `0713${rand}`.slice(0, 13),
     password: "Bonus123!",
-    email: `bonussurface_${rand}@undabet.com`,
+    email: `bonussurface_${rand}@sportsbook.example`,
     firstName: "B",
     lastName: "S",
   });

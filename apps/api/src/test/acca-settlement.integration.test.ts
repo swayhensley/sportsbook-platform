@@ -129,7 +129,7 @@ test("Acca settlement integration (real Postgres)", async (t) => {
     const reg = await authService.register({ dateOfBirth: "1990-01-01",
       phone: `0733${rand}`,
       password: "Acca123!",
-      email: `acca_${rand}@undabet.com`,
+      email: `acca_${rand}@sportsbook.example`,
       firstName: "Acca",
       lastName: "Test",
     });

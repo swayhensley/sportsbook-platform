@@ -33,7 +33,7 @@ gold-primary).
   **Stack**             Next.js 15 (App Router) + Tailwind v4 + DM Sans +
                         Sora + JetBrains Mono
 
-  **Live reference**    undabet.co.ke (current) --- overhaul in progress
+  **Live reference**    sportsbook.example (current) --- overhaul in progress
   --------------------- -------------------------------------------------
 
 **2. Colour System**

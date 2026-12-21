@@ -69,7 +69,7 @@ test("Results ingest /scores → MatchResult → settle (real Postgres)", async 
   const reg = await authService.register({ dateOfBirth: "1990-01-01",
     phone: `0744${rand}`,
     password: "Ingest123!",
-    email: `ingest_${rand}@undabet.com`,
+    email: `ingest_${rand}@sportsbook.example`,
     firstName: "Ingest",
     lastName: "Test",
   });

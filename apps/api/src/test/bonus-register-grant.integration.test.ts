@@ -77,7 +77,7 @@ test("Registration PENDING-grant hook — decoupled + idempotent (real Postgres)
     const reg = await authService.register({ dateOfBirth: "1990-01-01",
       phone: `07${seq}${rand}`.slice(0, 13),
       password: "Bonus123!",
-      email: `regbonus_${seq}_${rand}@undabet.com`,
+      email: `regbonus_${seq}_${rand}@sportsbook.example`,
       firstName: "R",
       lastName: seq,
     });

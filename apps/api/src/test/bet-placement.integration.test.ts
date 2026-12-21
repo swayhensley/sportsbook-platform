@@ -71,7 +71,7 @@ test("Bet placement FK regression guard (integration)", async (t) => {
     const reg = await authService.register({ dateOfBirth: "1990-01-01",
       phone: `0766${rand}`,
       password: "Integration123!",
-      email: `bet_fk_guard_${rand}@undabet.com`,
+      email: `bet_fk_guard_${rand}@sportsbook.example`,
       firstName: "FK",
       lastName: "Guard",
     });

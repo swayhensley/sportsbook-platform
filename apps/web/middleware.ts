@@ -32,7 +32,7 @@ function isPlayerProtected(pathname: string): boolean {
  * NOTE (deployment): the API sets these cookies, so they must be visible to the
  * web origin. In dev that is automatic (same host `localhost`; cookies ignore
  * ports). In prod, run the web + API on the same registrable domain and set
- * COOKIE_DOMAIN to the shared parent (e.g. `.undabet.com`), or this guard will
+ * COOKIE_DOMAIN to the shared parent (e.g. `.sportsbook.example`), or this guard will
  * not see the session.
  */
 function decodeJwt(token: string): any {

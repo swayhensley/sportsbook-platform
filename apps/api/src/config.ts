@@ -186,7 +186,7 @@ export const config: AppConfig = {
   jwtAccessSecret: requireEnv("JWT_ACCESS_SECRET"),
   jwtRefreshSecret: requireEnv("JWT_REFRESH_SECRET"),
   // Auth cookies. Defaults suit same-site dev (localhost) and same-registrable-domain
-  // prod (e.g. app.undabet.com ↔ api.undabet.com). For a CROSS-site prod split set
+  // prod (e.g. app.sportsbook.example ↔ api.sportsbook.example). For a CROSS-site prod split set
   // COOKIE_SAMESITE=none (requires COOKIE_SECURE=true), and optionally COOKIE_DOMAIN.
   cookieSecure: (process.env.COOKIE_SECURE ?? (nodeEnv === "production" ? "true" : "false")) === "true",
   cookieSameSite: ((process.env.COOKIE_SAMESITE ?? "lax").toLowerCase() as "lax" | "strict" | "none"),
@@ -239,5 +239,5 @@ export const config: AppConfig = {
   // the literal "false" disables at boot; a PlatformFlag row overrides live.
   depositsEnabledDefault: process.env.DEPOSITS_ENABLED !== "false",
   withdrawalsEnabledDefault: process.env.WITHDRAWALS_ENABLED !== "false",
-  appDownloadUrl: process.env.APP_DOWNLOAD_URL ?? "https://undabet.co.ke/app",
+  appDownloadUrl: process.env.APP_DOWNLOAD_URL ?? "https://sportsbook.example/app",
 };

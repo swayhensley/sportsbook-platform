@@ -18,7 +18,7 @@ const INITIAL_CRONS: CronJob[] = [
   {
     id: "c1",
     name: "Odds Auto Ingestion",
-    command: "curl -s https://api.undabet.com/cron/odds",
+    command: "curl -s https://api.sportsbook.example/cron/odds",
     schedule: "*/5 * * * *",
     lastRun: "3 minutes ago",
     nextRun: "in 2 minutes",
@@ -27,7 +27,7 @@ const INITIAL_CRONS: CronJob[] = [
   {
     id: "c2",
     name: "Declare Sports Outcomes",
-    command: "curl -s https://api.undabet.com/cron/outcomes",
+    command: "curl -s https://api.sportsbook.example/cron/outcomes",
     schedule: "*/2 * * * *",
     lastRun: "1 minute ago",
     nextRun: "in 1 minute",
@@ -36,7 +36,7 @@ const INITIAL_CRONS: CronJob[] = [
   {
     id: "c3",
     name: "Balance Reconciliation",
-    command: "curl -s https://api.undabet.com/cron/balances",
+    command: "curl -s https://api.sportsbook.example/cron/balances",
     schedule: "0 0 * * *",
     lastRun: "2 hours ago",
     nextRun: "in 22 hours",

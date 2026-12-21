@@ -35,7 +35,7 @@ test("Casino & Virtual Games Integration Tests", async (t) => {
   // Create unique credentials for this test run to avoid collisions
   const rand = Math.floor(Math.random() * 1000000).toString().padStart(6, "0");
   const testPhone = `0733${rand}`;
-  const testEmail = `casino_player_${rand}@undabet.com`;
+  const testEmail = `casino_player_${rand}@sportsbook.example`;
   const rawPassword = "SecurePassword123!";
   
   let testUserId: string;

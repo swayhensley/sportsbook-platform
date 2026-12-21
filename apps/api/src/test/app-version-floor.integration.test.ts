@@ -89,8 +89,8 @@ test("App-version floor (real Postgres)", async (t) => {
     b2cClient: mockB2C as unknown as DarajaB2CClient,
     redis: null,
     queue: null,
-    b2cResultUrl: "https://test.undabet.com/b2c-result",
-    b2cTimeoutUrl: "https://test.undabet.com/b2c-timeout",
+    b2cResultUrl: "https://test.sportsbook.example/b2c-result",
+    b2cTimeoutUrl: "https://test.sportsbook.example/b2c-timeout",
   });
 
   const app = Fastify({ logger: false });
@@ -131,7 +131,7 @@ test("App-version floor (real Postgres)", async (t) => {
     dateOfBirth: "1990-01-01",
     phone,
     password: "Floor12345!",
-    email: `avf_${rand}@undabet.com`,
+    email: `avf_${rand}@sportsbook.example`,
     firstName: "Floor",
     lastName: "Test",
   });
@@ -152,7 +152,7 @@ test("App-version floor (real Postgres)", async (t) => {
     dateOfBirth: "1990-01-01",
     phone: `0766${rand}`,
     password: "Admin12345!",
-    email: `avfadmin_${rand}@undabet.com`,
+    email: `avfadmin_${rand}@sportsbook.example`,
     firstName: "Ad",
     lastName: "Min",
   });

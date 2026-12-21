@@ -62,7 +62,7 @@ test("H1+H2 — webhook retry worker handler (real Postgres)", async (t) => {
     const reg = await authService.register({ dateOfBirth: "1990-01-01",
       phone: `0733${rand}`,
       password: "Retry1!",
-      email: `retry_dep_${rand}@undabet.com`,
+      email: `retry_dep_${rand}@sportsbook.example`,
       firstName: "Retry",
       lastName: "Dep",
     });
@@ -145,7 +145,7 @@ test("H1+H2 — webhook retry worker handler (real Postgres)", async (t) => {
     const reg = await authService.register({ dateOfBirth: "1990-01-01",
       phone: `0744${rand}`,
       password: "Retry2!",
-      email: `retry_b2c_${rand}@undabet.com`,
+      email: `retry_b2c_${rand}@sportsbook.example`,
       firstName: "Retry",
       lastName: "B2C",
     });
@@ -172,8 +172,8 @@ test("H1+H2 — webhook retry worker handler (real Postgres)", async (t) => {
       b2cClient: mockB2C as any,
       redis: null,
       queue: null,
-      b2cResultUrl: "https://test.undabet.com/b2c-result",
-      b2cTimeoutUrl: "https://test.undabet.com/b2c-timeout",
+      b2cResultUrl: "https://test.sportsbook.example/b2c-result",
+      b2cTimeoutUrl: "https://test.sportsbook.example/b2c-timeout",
     });
 
     const { withdrawalId } = await withdrawalService.requestWithdrawal(
@@ -286,7 +286,7 @@ test("H4 — reconciliation flags SUCCEEDED deposit with no LedgerEntry (real Po
   const reg = await authService.register({ dateOfBirth: "1990-01-01",
     phone: `0755${rand}`,
     password: "Recon1!",
-    email: `recon_${rand}@undabet.com`,
+    email: `recon_${rand}@sportsbook.example`,
     firstName: "Recon",
     lastName: "Test",
   });

@@ -74,7 +74,7 @@ export default function SocialLoginSettingPage() {
               </div>
 
               <div className="text-[10px] text-slate-400 bg-slate-50 border border-slate-100 rounded-lg p-2.5">
-                Authorized redirect URI: <span className="font-mono text-slate-600 font-bold select-all">https://api.undabet.com/auth/google/callback</span>
+                Authorized redirect URI: <span className="font-mono text-slate-600 font-bold select-all">https://api.sportsbook.example/auth/google/callback</span>
               </div>
             </div>
           </div>
@@ -124,7 +124,7 @@ export default function SocialLoginSettingPage() {
               </div>
 
               <div className="text-[10px] text-slate-400 bg-slate-50 border border-slate-100 rounded-lg p-2.5">
-                Authorized redirect URI: <span className="font-mono text-slate-600 font-bold select-all">https://api.undabet.com/auth/facebook/callback</span>
+                Authorized redirect URI: <span className="font-mono text-slate-600 font-bold select-all">https://api.sportsbook.example/auth/facebook/callback</span>
               </div>
             </div>
           </div>

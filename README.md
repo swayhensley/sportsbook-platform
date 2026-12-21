@@ -68,13 +68,13 @@ Set the same `DATABASE_URL` in **both** `apps/api/.env` and `packages/db/.env`.
 **Development (local PostgreSQL):**
 
 ```bash
-DATABASE_URL=postgresql://postgres@localhost:5432/undabet
+DATABASE_URL=postgresql://postgres@localhost:5432/sportsbook
 ```
 
 **Staging / production (hosted PostgreSQL with SSL):**
 
 ```bash
-DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/undabet?sslmode=require
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/sportsbook?sslmode=require
 ```
 
 **Required for the API to start in development**
@@ -124,7 +124,7 @@ Migrations are required — the schema includes 35+ models across sportsbook, wa
 pnpm db:migrate
 ```
 
-Create the database first if it does not exist, e.g. `createdb undabet`.
+Create the database first if it does not exist, e.g. `createdb sportsbook`.
 
 ### 7. Start development servers
 

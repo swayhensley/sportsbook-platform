@@ -138,7 +138,7 @@ test("AA6 — login returns role in response; access token encodes role (real DB
     await authService.register({ dateOfBirth: "1990-01-01",
       phone: `0766${rand}`,
       password: "AdminTest1!",
-      email: `admin_auth_test_${rand}@undabet.com`,
+      email: `admin_auth_test_${rand}@sportsbook.example`,
       firstName: "Admin",
       lastName: "Test",
     });

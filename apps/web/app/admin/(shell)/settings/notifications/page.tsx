@@ -78,7 +78,7 @@ export default function NotificationSettingsPage() {
   const [templates, setTemplates] = useState<NotificationTemplate[]>(INITIAL_TEMPLATES);
   
   // Global settings state
-  const [emailFrom, setEmailFrom] = useState("noreply@undabet.com");
+  const [emailFrom, setEmailFrom] = useState("noreply@sportsbook.example");
   const [senderName, setSenderName] = useState("Sportsbook Platform Admin");
   const [emailBodyTemplate, setEmailBodyTemplate] = useState(
     "Hi {{name}},\n\n{{message}}\n\nRegards,\n{{site_name}}"

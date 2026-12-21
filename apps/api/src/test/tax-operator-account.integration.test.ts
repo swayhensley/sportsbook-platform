@@ -75,7 +75,7 @@ test("Kenya tax → OPERATOR_TAX routing (real Postgres)", async (t) => {
     const reg = await authService.register({ dateOfBirth: "1990-01-01",
       phone: `07${seq}${rand}`.slice(0, 13),
       password: "TaxRoute123!",
-      email: `tax_${seq}_${rand}@undabet.com`,
+      email: `tax_${seq}_${rand}@sportsbook.example`,
       firstName: "T",
       lastName: seq,
     });
@@ -165,7 +165,7 @@ test("Kenya tax → OPERATOR_TAX routing (real Postgres)", async (t) => {
     const reg = await authService.register({ dateOfBirth: "1990-01-01",
       phone: `0799${rand}`.slice(0, 13),
       password: "TaxGuard123!",
-      email: `taxguard_${rand}@undabet.com`,
+      email: `taxguard_${rand}@sportsbook.example`,
       firstName: "G",
       lastName: "uard",
     });

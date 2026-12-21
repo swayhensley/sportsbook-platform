@@ -127,7 +127,7 @@ describe("bet placement — response states", () => {
   it("APP_UPGRADE_REQUIRED: replaces the slip with the forced-upgrade screen", async () => {
     mockFetchRoutes({
       ...WALLET_ROUTES,
-      "POST /bets/place": { status: 426, body: { success: false, error: "update", code: "APP_UPGRADE_REQUIRED", details: { minVersion: "2.0.0", downloadUrl: "https://undabet.co.ke/app" } } },
+      "POST /bets/place": { status: 426, body: { success: false, error: "update", code: "APP_UPGRADE_REQUIRED", details: { minVersion: "2.0.0", downloadUrl: "https://sportsbook.example/app" } } },
     });
     renderSheet();
     await openAndStake();

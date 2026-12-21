@@ -774,7 +774,7 @@ pnpm --filter @repo/web test:e2e
 > **Mobile app**: The blueprint mentions React Native / Expo. Are we building that in a future phase, or is the responsive web app sufficient for launch?
 
 > [!NOTE]
-> **Admin dashboard URL**: Should the admin run at `admin.undabet.co.ke` (subdomain) or `undabet.co.ke/admin` (path-based)? Path-based is simpler in the monorepo.
+> **Admin dashboard URL**: Should the admin run at `admin.sportsbook.example` (subdomain) or `sportsbook.example/admin` (path-based)? Path-based is simpler in the monorepo.
 
 > [!NOTE]
 > **Existing user data**: Is there any existing user/bet/game data from the current Sportsbook Platform site that needs to be migrated into the new schema?

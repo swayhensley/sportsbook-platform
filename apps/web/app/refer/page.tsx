@@ -16,11 +16,11 @@ import {
 export default function ReferPage() {
   const { user, isAuthenticated } = useAuthStore();
   const [copied, setCopied] = useState(false);
-  const [referralLink, setReferralLink] = useState("https://undabet.co.ke/register?ref=guest");
+  const [referralLink, setReferralLink] = useState("https://sportsbook.example/register?ref=guest");
 
   useEffect(() => {
     if (user?.phone) {
-      setReferralLink(`https://undabet.co.ke/register?ref=${user.phone}`);
+      setReferralLink(`https://sportsbook.example/register?ref=${user.phone}`);
     }
   }, [user]);
 

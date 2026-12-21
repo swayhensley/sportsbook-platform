@@ -50,7 +50,7 @@ test("Withdrawal double-entry lifecycle (real Postgres)", async (t) => {
   async function makeUser(seq: string, funds: number): Promise<{ userId: string; phone: string }> {
     const phone = `07${seq}${rand}`.slice(0, 13);
     const reg = await authService.register({ dateOfBirth: "1990-01-01",
-      phone, password: "Withdraw1!", email: `wd_${seq}_${rand}@undabet.com`, firstName: "W", lastName: seq,
+      phone, password: "Withdraw1!", email: `wd_${seq}_${rand}@sportsbook.example`, firstName: "W", lastName: seq,
     });
     await prisma.user.update({ where: { id: reg.user.id }, data: { verificationStatus: VerificationStatus.VERIFIED } });
     await walletService.credit({ userId: reg.user.id, amount: funds, type: "DEPOSIT", idempotencyKey: `wd_fund_${seq}_${rand}`, reference: "fund" });

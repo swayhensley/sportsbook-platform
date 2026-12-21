@@ -77,7 +77,7 @@ test("Ledger double-entry conservation (real Postgres)", async (t) => {
     const reg = await authService.register({ dateOfBirth: "1990-01-01",
       phone: `07${seq}${rand}`.slice(0, 13),
       password: "Conserve123!",
-      email: `con_${seq}_${rand}@undabet.com`,
+      email: `con_${seq}_${rand}@sportsbook.example`,
       firstName: "C",
       lastName: seq,
     });

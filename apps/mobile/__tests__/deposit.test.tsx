@@ -286,7 +286,7 @@ describe("deposit — kill switch & forced upgrade (designed states, not toasts)
           success: false,
           error: "update",
           code: "APP_UPGRADE_REQUIRED",
-          details: { minVersion: "2.0.0", downloadUrl: "https://undabet.co.ke/app" },
+          details: { minVersion: "2.0.0", downloadUrl: "https://sportsbook.example/app" },
         },
       },
       status: () => ({ body: { success: true, status: "PENDING", amount: 0 } }),

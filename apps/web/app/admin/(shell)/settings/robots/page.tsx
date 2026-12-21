@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { Bot, Check } from "lucide-react";
 
 export default function RobotsTXTPage() {
-  const [robotsData, setRobotsData] = useState(`# Robots.txt file\nUser-agent: *\nDisallow: /admin/\nDisallow: /api/\nDisallow: /betslip/\n\nSitemap: https://undabet.com/sitemap.xml`);
+  const [robotsData, setRobotsData] = useState(`# Robots.txt file\nUser-agent: *\nDisallow: /admin/\nDisallow: /api/\nDisallow: /betslip/\n\nSitemap: https://sportsbook.example/sitemap.xml`);
   const [saved, setSaved] = useState(false);
 
   const handleSave = (e: React.FormEvent) => {

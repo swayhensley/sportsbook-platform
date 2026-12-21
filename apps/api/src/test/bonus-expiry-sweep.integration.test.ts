@@ -143,7 +143,7 @@ test("Bonus expiry sweep — forfeit + lag guard + terminal-rule generalisation 
       dateOfBirth: "1990-01-01",
       phone: `07${seq}${rand}`.slice(0, 13),
       password: "Expire123!",
-      email: `expire_${seq}_${rand}@undabet.com`,
+      email: `expire_${seq}_${rand}@sportsbook.example`,
       firstName: "E",
       lastName: seq,
     });

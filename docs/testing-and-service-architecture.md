@@ -203,7 +203,7 @@ Sportsbook Platform uses Node.js's built-in native runner (`node:test`) and asse
 All tests must reside in `apps/api/src/test/` and end in `.test.ts`.
 
 #### Design Rules for Test Files:
-1. **Clean state sandbox**: Seed required metadata programmatically at the start of tests, using random prefixes/suffixes (e.g. `casino_player_${rand}@undabet.com`) to avoid database record collisions.
+1. **Clean state sandbox**: Seed required metadata programmatically at the start of tests, using random prefixes/suffixes (e.g. `casino_player_${rand}@sportsbook.example`) to avoid database record collisions.
 2. **Explicit Database teardown**: Clean up any records created during test runs. Write an explicit helper function calling `prisma.model.deleteMany` inside the test and invoke it at the end.
 3. **Assert strict values**: Use `assert.strictEqual` for strict matching, and `assert.ok` to test boolean validity or existence.
 
@@ -219,7 +219,7 @@ test("User Service Integration Tests", async (t) => {
   const userService = new UserService();
   
   const rand = Math.floor(Math.random() * 1000000).toString();
-  const testEmail = `user_test_${rand}@undabet.com`;
+  const testEmail = `user_test_${rand}@sportsbook.example`;
   let createdUserId: string;
 
   // Cleanup helper runs at the end of the test suite

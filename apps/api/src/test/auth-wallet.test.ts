@@ -14,7 +14,7 @@ test("Player Authentication and Wallet Integration Tests", async (t) => {
   const rand = Math.floor(Math.random() * 1000000).toString().padStart(6, "0");
   const testPhone = `0712${rand}`; // Valid Kenyan format (will be normalized to +254712XXXXXX)
   const normalizedPhone = `+254712${rand}`;
-  const testEmail = `player_${rand}@undabet.com`;
+  const testEmail = `player_${rand}@sportsbook.example`;
   const rawPassword = "SecurePassword123!";
   
   let testUserId: string;

@@ -56,7 +56,7 @@ test("Bet-placement stake double-entry (real Postgres)", async (t) => {
     const reg = await authService.register({ dateOfBirth: "1990-01-01",
       phone: `07${seq}${rand}`.slice(0, 13),
       password: "Stake123!",
-      email: `stake_${seq}_${rand}@undabet.com`,
+      email: `stake_${seq}_${rand}@sportsbook.example`,
       firstName: "S",
       lastName: seq,
     });

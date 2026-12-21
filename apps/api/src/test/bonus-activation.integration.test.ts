@@ -55,7 +55,7 @@ test("Registration-bonus activation on KYC_VERIFIED (real Postgres)", async (t) 
       dateOfBirth: "1990-01-01",
       phone: `07${seq}${rand}`.slice(0, 13),
       password: "Bonus123!",
-      email: `activate_${seq}_${rand}@undabet.com`,
+      email: `activate_${seq}_${rand}@sportsbook.example`,
       firstName: "A",
       lastName: seq,
     });
@@ -191,8 +191,8 @@ test("Registration-bonus activation on KYC_VERIFIED (real Postgres)", async (t) 
       b2cClient: { paymentRequest: async () => `ws_act_${rand}` } as unknown as DarajaB2CClient,
       redis: null,
       queue: null,
-      b2cResultUrl: "https://test.undabet.com/b2c-result",
-      b2cTimeoutUrl: "https://test.undabet.com/b2c-timeout",
+      b2cResultUrl: "https://test.sportsbook.example/b2c-result",
+      b2cTimeoutUrl: "https://test.sportsbook.example/b2c-timeout",
     });
 
     await assert.rejects(

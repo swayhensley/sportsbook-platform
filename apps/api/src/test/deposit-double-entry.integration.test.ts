@@ -51,7 +51,7 @@ test("Deposit double-entry posting (real Postgres)", async (t) => {
   });
 
   const reg = await authService.register({ dateOfBirth: "1990-01-01",
-    phone: `0799${rand}`, password: "Deposit123!", email: `dep_${rand}@undabet.com`, firstName: "Dep", lastName: "Osit",
+    phone: `0799${rand}`, password: "Deposit123!", email: `dep_${rand}@sportsbook.example`, firstName: "Dep", lastName: "Osit",
   });
   userId = reg.user.id;
   const wallet = await prisma.wallet.findUniqueOrThrow({ where: { userId } });

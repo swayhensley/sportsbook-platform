@@ -40,8 +40,8 @@ test("Admin manual KYC verification (real Postgres)", async (t) => {
     b2cClient: mockB2C as unknown as DarajaB2CClient,
     redis: null,
     queue: null,
-    b2cResultUrl: "https://test.undabet.com/b2c-result",
-    b2cTimeoutUrl: "https://test.undabet.com/b2c-timeout",
+    b2cResultUrl: "https://test.sportsbook.example/b2c-result",
+    b2cTimeoutUrl: "https://test.sportsbook.example/b2c-timeout",
   });
 
   const app = Fastify({ logger: false });
@@ -77,7 +77,7 @@ test("Admin manual KYC verification (real Postgres)", async (t) => {
 
   // Player (NOT_STARTED) + funds; admin (role ADMIN)
   const reg = await authService.register({ dateOfBirth: "1990-01-01",
-    phone, password: "Kyc12345!", email: `kyc_${rand}@undabet.com`, firstName: "Kay", lastName: "See",
+    phone, password: "Kyc12345!", email: `kyc_${rand}@sportsbook.example`, firstName: "Kay", lastName: "See",
   });
   userId = reg.user.id;
   await prisma.user.update({
@@ -88,7 +88,7 @@ test("Admin manual KYC verification (real Postgres)", async (t) => {
     userId, amount: 30_000, type: "DEPOSIT", idempotencyKey: `kyc_dep_${rand}`, reference: "KYC_FUNDING",
   });
   const adminReg = await authService.register({ dateOfBirth: "1990-01-01",
-    phone: `0766${rand}`, password: "Admin12345!", email: `kycadmin_${rand}@undabet.com`, firstName: "Ad", lastName: "Min",
+    phone: `0766${rand}`, password: "Admin12345!", email: `kycadmin_${rand}@sportsbook.example`, firstName: "Ad", lastName: "Min",
   });
   adminId = adminReg.user.id;
   await prisma.user.update({ where: { id: adminId }, data: { role: "ADMIN" } });

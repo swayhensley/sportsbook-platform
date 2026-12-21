@@ -55,8 +55,8 @@ test("Registration age gate + UNVERIFIED default + KYC transition (real Postgres
     b2cClient: mockB2C as unknown as DarajaB2CClient,
     redis: null,
     queue: null,
-    b2cResultUrl: "https://test.undabet.com/b2c-result",
-    b2cTimeoutUrl: "https://test.undabet.com/b2c-timeout",
+    b2cResultUrl: "https://test.sportsbook.example/b2c-result",
+    b2cTimeoutUrl: "https://test.sportsbook.example/b2c-timeout",
   });
 
   // adminUsersRoute + authRoutes each get a fake queue that captures emissions.
@@ -113,7 +113,7 @@ test("Registration age gate + UNVERIFIED default + KYC transition (real Postgres
         authService.register({
           phone,
           password: "AgeGate1!",
-          email: `child_${rand}@undabet.com`,
+          email: `child_${rand}@sportsbook.example`,
           dateOfBirth: isoBirthday(10), // ~10 years old
         }),
       (err: unknown) => (err as { statusCode?: number }).statusCode === 400,
@@ -138,7 +138,7 @@ test("Registration age gate + UNVERIFIED default + KYC transition (real Postgres
     const reg = await authService.register({
       phone,
       password: "AgeGate1!",
-      email: `adult_${rand}@undabet.com`,
+      email: `adult_${rand}@sportsbook.example`,
       firstName: "Ada",
       lastName: "Ult",
       dateOfBirth: dob,
@@ -180,7 +180,7 @@ test("Registration age gate + UNVERIFIED default + KYC transition (real Postgres
 
     // Promote an admin and VERIFY via the real admin route.
     const adminReg = await authService.register({
-      phone: `0742${rand}`, password: "Admin123!", email: `ageadmin_${rand}@undabet.com`,
+      phone: `0742${rand}`, password: "Admin123!", email: `ageadmin_${rand}@sportsbook.example`,
       dateOfBirth: "1985-05-05",
     });
     adminId = adminReg.user.id;

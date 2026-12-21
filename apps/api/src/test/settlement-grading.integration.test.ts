@@ -71,7 +71,7 @@ test("Settlement grading per family (real Postgres)", async (t) => {
   const reg = await authService.register({ dateOfBirth: "1990-01-01",
     phone: `0733${rand}`,
     password: "Grade123!",
-    email: `grade_${rand}@undabet.com`,
+    email: `grade_${rand}@sportsbook.example`,
     firstName: "Grade",
     lastName: "Test",
   });

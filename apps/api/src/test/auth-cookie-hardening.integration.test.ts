@@ -30,7 +30,7 @@ const fakeUser = {
   id: "u-1",
   publicId: "pub-1",
   phone: "+254712345678",
-  email: "p@undabet.com",
+  email: "p@sportsbook.example",
   role: "PLAYER",
   status: "ACTIVE",
   verificationStatus: "NOT_STARTED",

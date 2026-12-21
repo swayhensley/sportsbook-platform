@@ -80,7 +80,7 @@ test("Settlement integration (real Postgres)", async (t) => {
     const reg = await authService.register({ dateOfBirth: "1990-01-01",
       phone: `0722${rand}`,
       password: "Settle123!",
-      email: `settle_${rand}@undabet.com`,
+      email: `settle_${rand}@sportsbook.example`,
       firstName: "Settle",
       lastName: "Test",
     });

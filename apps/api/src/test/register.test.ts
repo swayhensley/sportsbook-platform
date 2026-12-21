@@ -20,7 +20,7 @@ test("Registration flow — R1–R5", async (t) => {
   const id = rand();
   const testPhone = `0799${id}`;
   const normalizedPhone = `+254799${id}`;
-  const testEmail = `reg_test_${id}@undabet.com`;
+  const testEmail = `reg_test_${id}@sportsbook.example`;
   const rawPassword = "Secure123!";
   let testUserId = "";
 

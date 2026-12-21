@@ -14,7 +14,7 @@ export default function ManageFrontendPage() {
   const [marqueeText, setMarqueeText] = useState("🚀 MPesa Instant Deposit has been updated. Payout requests are now processed automatically within 2 minutes!");
 
   // Contact Info
-  const [contactEmail, setContactEmail] = useState("support@undabet.com");
+  const [contactEmail, setContactEmail] = useState("support@sportsbook.example");
   const [contactPhone, setContactPhone] = useState("+254 700 000 000");
 
   const [saved, setSaved] = useState(false);

@@ -154,7 +154,7 @@ describe("withdrawal — kill switch + version floor", () => {
           success: false,
           error: "Update required",
           code: "APP_UPGRADE_REQUIRED",
-          details: { minVersion: "1.2.0", downloadUrl: "https://undabet.co.ke/app" },
+          details: { minVersion: "1.2.0", downloadUrl: "https://sportsbook.example/app" },
         },
       }),
     });

@@ -32,10 +32,10 @@ describe("app-version floor (426 APP_UPGRADE_REQUIRED)", () => {
   it("recognises the upgrade rejection and reads its details", () => {
     const err = new ApiClientError(426, "APP_UPGRADE_REQUIRED", "update", {
       minVersion: "1.2.0",
-      downloadUrl: "https://undabet.co.ke/app",
+      downloadUrl: "https://sportsbook.example/app",
     });
     expect(isAppUpgradeRequiredError(err)).toBe(true);
-    expect(appUpgradeDetails(err)).toEqual({ minVersion: "1.2.0", downloadUrl: "https://undabet.co.ke/app" });
+    expect(appUpgradeDetails(err)).toEqual({ minVersion: "1.2.0", downloadUrl: "https://sportsbook.example/app" });
   });
 
   it("does not flag other errors, and returns null details on malformed/absent details", () => {

@@ -47,7 +47,7 @@ const config: ExpoConfig = {
   },
   assetBundlePatterns: ["**/*"],
   android: {
-    package: "ke.co.undabet.app",
+    package: "com.example.sportsbook",
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
       backgroundColor: "#2B3990",

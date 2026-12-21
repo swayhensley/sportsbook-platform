@@ -50,8 +50,8 @@ test("B-12 withdrawal OTP re-auth (real Postgres)", async (t) => {
     b2cClient: mockB2C as unknown as DarajaB2CClient,
     redis: null,
     queue: null,
-    b2cResultUrl: "https://test.undabet.com/b2c-result",
-    b2cTimeoutUrl: "https://test.undabet.com/b2c-timeout",
+    b2cResultUrl: "https://test.sportsbook.example/b2c-result",
+    b2cTimeoutUrl: "https://test.sportsbook.example/b2c-timeout",
   });
 
   const app = Fastify({ logger: false });
@@ -66,7 +66,7 @@ test("B-12 withdrawal OTP re-auth (real Postgres)", async (t) => {
   const reg = await authService.register({ dateOfBirth: "1990-01-01",
     phone,
     password: "Withdraw1!",
-    email: `withdraw_reauth_${rand}@undabet.com`,
+    email: `withdraw_reauth_${rand}@sportsbook.example`,
     firstName: "Reauth",
     lastName: "Test",
   });

@@ -66,7 +66,7 @@ cookie auth.
 - **Deployment gate (prod).** The API sets the cookies, so they must be visible
   to the web origin. Automatic in dev (same host `localhost`; cookies ignore
   ports). In prod, run web + API on the **same registrable domain** and set
-  `COOKIE_DOMAIN` to the shared parent (e.g. `.undabet.com`); for a cross-site
+  `COOKIE_DOMAIN` to the shared parent (e.g. `.sportsbook.example`); for a cross-site
   split set `COOKIE_SAMESITE=none` (+ `COOKIE_SECURE=true`). The web prod origin
   must also be on the API CORS allowlist (`credentials: true` is already set).
 - **Bearer still accepted** by the API for non-browser clients; tokens still

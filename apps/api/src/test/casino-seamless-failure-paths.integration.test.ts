@@ -125,7 +125,7 @@ test("Casino seamless-wallet failure paths (real Postgres)", async (t) => {
       dateOfBirth: "1990-01-01",
       phone: `074${userIds.length}${rand}`,
       password: "Casino123!",
-      email: `cs_${tag}_${rand}@undabet.com`,
+      email: `cs_${tag}_${rand}@sportsbook.example`,
       firstName: "Casino",
       lastName: "Cover",
     });
@@ -620,18 +620,18 @@ test("Casino seamless-wallet failure paths (real Postgres)", async (t) => {
     const realCors = process.env.CORS_ORIGIN;
 
     // Side A — CORS_ORIGIN set: it is used as the return_url verbatim.
-    process.env.CORS_ORIGIN = "https://staging.undabet.co.ke/casino";
+    process.env.CORS_ORIGIN = "https://staging.sportsbook.example/casino";
     try {
       await casinoService.launchGame(player, oddGame.slug);
       let body = palace.lastBody("game-url");
       assert.equal(body.provider_id, 1, "a slug that is not palace-<digits> falls back to provider 1");
-      assert.equal(body.return_url, "https://staging.undabet.co.ke/casino");
+      assert.equal(body.return_url, "https://staging.sportsbook.example/casino");
 
       // Side B — CORS_ORIGIN unset: the hardcoded production default is used.
       delete process.env.CORS_ORIGIN;
       await casinoService.launchGame(player, oddGame.slug);
       body = palace.lastBody("game-url");
-      assert.equal(body.return_url, "https://undabet.com/casino", "the built-in return_url default");
+      assert.equal(body.return_url, "https://sportsbook.example/casino", "the built-in return_url default");
     } finally {
       if (realCors === undefined) delete process.env.CORS_ORIGIN;
       else process.env.CORS_ORIGIN = realCors;
@@ -659,9 +659,9 @@ test("Casino seamless-wallet failure paths (real Postgres)", async (t) => {
       );
 
       // Side C — non-production with it set: that origin is used.
-      process.env.CORS_ALLOWED_ORIGINS = "https://web.undabet.example";
+      process.env.CORS_ALLOWED_ORIGINS = "https://web.sportsbook.example";
       const setLaunch = await casinoService.launchGame(player, slotGame.slug);
-      assert.ok(setLaunch.launchUrl.startsWith("https://web.undabet.example/mock-game/"));
+      assert.ok(setLaunch.launchUrl.startsWith("https://web.sportsbook.example/mock-game/"));
     } finally {
       process.env.NODE_ENV = realNodeEnv;
       if (realOrigins === undefined) delete process.env.CORS_ALLOWED_ORIGINS;

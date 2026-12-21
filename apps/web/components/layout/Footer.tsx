@@ -292,7 +292,7 @@ export default function Footer() {
           <span>
             Powered by{" "}
             <a
-              href="https://undabet.co.ke"
+              href="https://sportsbook.example"
               target="_blank"
               rel="noopener noreferrer"
               className="text-text-muted hover:text-orange transition-colors duration-120"

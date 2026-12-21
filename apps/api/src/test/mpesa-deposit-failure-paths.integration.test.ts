@@ -79,7 +79,7 @@ test("M-Pesa deposit failure paths (real Postgres)", async (t) => {
       dateOfBirth: "1990-01-01",
       phone: `078${userIds.length}${rand}`,
       password: "Deposit123!",
-      email: `mp_${tag}_${rand}@undabet.com`,
+      email: `mp_${tag}_${rand}@sportsbook.example`,
       firstName: "Mpesa",
       lastName: "Paths",
     });
@@ -161,7 +161,7 @@ test("M-Pesa deposit failure paths (real Postgres)", async (t) => {
       queue: null,
       walletService,
       daraja: failingDaraja as never,
-      callbackUrl: "https://test.undabet.com/webhook",
+      callbackUrl: "https://test.sportsbook.example/webhook",
     });
 
     await assert.rejects(
@@ -342,7 +342,7 @@ test("M-Pesa deposit failure paths (real Postgres)", async (t) => {
       daraja: {
         stkPush: async (phone: string) => { sentTo = phone; return checkoutId; },
       } as never,
-      callbackUrl: "https://test.undabet.com/webhook",
+      callbackUrl: "https://test.sportsbook.example/webhook",
     });
 
     // No leading `+`, no leading `0`, no `254` — the third normalisation branch.

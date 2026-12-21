@@ -18,7 +18,7 @@ test("Sportsbook Wagering & Odds Integration Tests", async (t) => {
 
   const rand = Math.floor(Math.random() * 1000000).toString().padStart(6, "0");
   const testPhone = `0744${rand}`;
-  const testEmail = `sports_player_${rand}@undabet.com`;
+  const testEmail = `sports_player_${rand}@sportsbook.example`;
   const rawPassword = "SecurePassword123!";
 
   let testUserId: string;

@@ -101,7 +101,7 @@ test("Withdrawal integration (real Postgres)", async (t) => {
     const reg = await authService.register({ dateOfBirth: "1990-01-01",
       phone: `0711${rand}`,
       password: "Withdraw1!",
-      email: `withdraw_ok_${rand}@undabet.com`,
+      email: `withdraw_ok_${rand}@sportsbook.example`,
       firstName: "Wdraw",
       lastName: "OK",
     });
@@ -129,8 +129,8 @@ test("Withdrawal integration (real Postgres)", async (t) => {
       b2cClient: mockB2C as any,
       redis: null,
       queue: null,
-      b2cResultUrl: "https://test.undabet.com/b2c-result",
-      b2cTimeoutUrl: "https://test.undabet.com/b2c-timeout",
+      b2cResultUrl: "https://test.sportsbook.example/b2c-result",
+      b2cTimeoutUrl: "https://test.sportsbook.example/b2c-timeout",
     });
 
     const result = await service.requestWithdrawal(successUserId, 500, `0711${rand}`);
@@ -214,7 +214,7 @@ test("Withdrawal integration (real Postgres)", async (t) => {
     const reg = await authService.register({ dateOfBirth: "1990-01-01",
       phone: `0722${rand}`,
       password: "Withdraw2!",
-      email: `withdraw_fail_${rand}@undabet.com`,
+      email: `withdraw_fail_${rand}@sportsbook.example`,
       firstName: "Wdraw",
       lastName: "Fail",
     });
@@ -240,8 +240,8 @@ test("Withdrawal integration (real Postgres)", async (t) => {
       b2cClient: mockB2C as any,
       redis: null,
       queue: null,
-      b2cResultUrl: "https://test.undabet.com/b2c-result",
-      b2cTimeoutUrl: "https://test.undabet.com/b2c-timeout",
+      b2cResultUrl: "https://test.sportsbook.example/b2c-result",
+      b2cTimeoutUrl: "https://test.sportsbook.example/b2c-timeout",
     });
 
     const result = await service.requestWithdrawal(failUserId, 600, `0722${rand}`);

@@ -109,7 +109,7 @@ test("B-02 webhook-signatures — Daraja STK callback enforcement (real Postgres
       data: {
         phone: `+25407${rand}`,
         passwordHash: "not-needed-for-webhook-test",
-        email: `b02_${rand}@undabet.com`,
+        email: `b02_${rand}@sportsbook.example`,
         profile: {
           create: {
             firstName: "B02",

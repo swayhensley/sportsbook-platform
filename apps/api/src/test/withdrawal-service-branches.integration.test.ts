@@ -91,7 +91,7 @@ test("withdrawal.service — uncovered failure + defensive branches (real Postgr
       dateOfBirth: "1990-01-01",
       phone,
       password: "Withdraw1!",
-      email: `wb_${seq}_${rand}@undabet.com`,
+      email: `wb_${seq}_${rand}@sportsbook.example`,
       firstName: "Branch",
       lastName: seq,
     });
@@ -119,8 +119,8 @@ test("withdrawal.service — uncovered failure + defensive branches (real Postgr
       b2cClient,
       redis: redis as never,
       queue: null,
-      b2cResultUrl: "https://test.undabet.com/b2c-result",
-      b2cTimeoutUrl: "https://test.undabet.com/b2c-timeout",
+      b2cResultUrl: "https://test.sportsbook.example/b2c-result",
+      b2cTimeoutUrl: "https://test.sportsbook.example/b2c-timeout",
     });
 
   t.after(async () => {

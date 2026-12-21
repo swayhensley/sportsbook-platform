@@ -41,7 +41,7 @@ test("Registration-bonus credit double-entry (real Postgres)", async (t) => {
     const reg = await authService.register({ dateOfBirth: "1990-01-01",
       phone: `07${seq}${rand}`.slice(0, 13),
       password: "Bonus123!",
-      email: `bonus_${seq}_${rand}@undabet.com`,
+      email: `bonus_${seq}_${rand}@sportsbook.example`,
       firstName: "B",
       lastName: seq,
     });
