@@ -1,0 +1,335 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  # Stacked PRs (base = another feature branch) stay red until they are
+  # retargeted at main, because their diff carries the parent's commits.
+  # This job makes that state legible as a check instead of a mystery: it
+  # fails loudly on any PR whose base is not `main`, and passes silently
+  # otherwise. No checkout, no toolchain — it must cost seconds.
+  #
+  # It is a `pull_request`-only gate (the `if` below), so pushes to branches
+  # and pushes to `main` never see it.
+  merge-target-guard:
+    name: merge-target-guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Check merge target is main
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$BASE_REF" != "main" ]; then
+            echo "::error title=Wrong merge target::stacked PR — retarget base to main before merging (current base: $BASE_REF)"
+            exit 1
+          fi
+          echo "Base ref is 'main' — merge target OK."
+
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm db:generate
+
+      - uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: ${{ runner.os }}-turbo-lint-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-lint-
+            ${{ runner.os }}-turbo-
+
+      - name: Lint
+        run: pnpm lint
+
+  typecheck:
+    name: typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm db:generate
+
+      - uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: ${{ runner.os }}-turbo-typecheck-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-typecheck-
+            ${{ runner.os }}-turbo-
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: undabet_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/undabet_test
+      REDIS_URL: redis://localhost:6379
+      JWT_ACCESS_SECRET: ci-test-access-secret-not-for-production-use
+      JWT_REFRESH_SECRET: ci-test-refresh-secret-not-for-production-use
+      DARAJA_WEBHOOK_SECRET: ci-test-daraja-webhook-secret
+      DARAJA_B2C_WEBHOOK_SECRET: ci-test-daraja-b2c-webhook-secret
+      RESULT_WEBHOOK_SECRET: ci-test-result-webhook-secret
+      DARAJA_BASE_URL: https://sandbox.safaricom.co.ke
+      DARAJA_SHORTCODE: "174379"
+      MPESA_CALLBACK_URL: http://localhost:4000/api/v1/webhooks/mpesa
+      MPESA_B2C_RESULT_URL: http://localhost:4000/api/v1/webhooks/mpesa-b2c
+      MPESA_B2C_TIMEOUT_URL: http://localhost:4000/api/v1/webhooks/mpesa-b2c
+      ODDS_PAPI_API_KEY: ci-test-odds-papi-key
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm db:generate
+
+      - name: Build internal packages
+        run: |
+          pnpm --filter @repo/shared build
+          pnpm --filter @repo/api-client build
+          pnpm --filter @repo/db build
+
+      - name: Run database migrations
+        run: pnpm --filter @repo/db exec prisma migrate deploy
+
+      - name: Check service connectivity (Postgres + Redis)
+        run: |
+          pg_isready -h localhost -p 5432 -U postgres
+          sudo apt-get install -y -q redis-tools
+          redis-cli -u "$REDIS_URL" ping
+
+      - uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: ${{ runner.os }}-turbo-test-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-test-
+            ${{ runner.os }}-turbo-
+
+      - name: Run tests with coverage verification
+        run: |
+          pnpm --filter @repo/api-client test
+          pnpm --filter @repo/api test:coverage
+          pnpm --filter @repo/web test:coverage
+
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [lint, typecheck]
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: undabet_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/undabet_test
+      REDIS_URL: redis://localhost:6379
+      JWT_ACCESS_SECRET: ci-test-access-secret-not-for-production-use
+      JWT_REFRESH_SECRET: ci-test-refresh-secret-not-for-production-use
+      DARAJA_WEBHOOK_SECRET: ci-test-daraja-webhook-secret
+      DARAJA_B2C_WEBHOOK_SECRET: ci-test-daraja-b2c-webhook-secret
+      RESULT_WEBHOOK_SECRET: ci-test-result-webhook-secret
+      DARAJA_BASE_URL: https://sandbox.safaricom.co.ke
+      DARAJA_SHORTCODE: "174379"
+      DARAJA_PASSKEY: ci-test-daraja-passkey
+      DARAJA_CONSUMER_KEY: ci-test-daraja-consumer-key
+      DARAJA_CONSUMER_SECRET: ci-test-daraja-consumer-secret
+      MPESA_CALLBACK_URL: http://localhost:4000/api/v1/webhooks/mpesa
+      MPESA_B2C_RESULT_URL: http://localhost:4000/api/v1/webhooks/mpesa-b2c
+      MPESA_B2C_TIMEOUT_URL: http://localhost:4000/api/v1/webhooks/mpesa-b2c
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
+      ODDS_PAPI_API_KEY: ci-test-odds-papi-key
+      # Relax rate limits for E2E — 4 tests × 3 retries all share one IP
+      RATE_LIMIT_REGISTER_MAX: "100"
+      RATE_LIMIT_REGISTER_WINDOW_SECS: "60"
+      RATE_LIMIT_LOGIN_MAX: "100"
+      RATE_LIMIT_LOGIN_WINDOW_SECS: "60"
+      RATE_LIMIT_PAYMENT_MAX: "100"
+      RATE_LIMIT_PAYMENT_WINDOW_SECS: "60"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm db:generate
+
+      - name: Build internal packages
+        run: |
+          pnpm --filter @repo/shared build
+          pnpm --filter @repo/api-client build
+          pnpm --filter @repo/db build
+
+      - name: Run database migrations
+        run: pnpm --filter @repo/db exec prisma migrate deploy
+
+      - name: Seed database for E2E tests
+        run: pnpm --filter @repo/api exec tsx src/scripts/seed-e2e.ts
+
+      - name: Install Playwright browsers
+        run: pnpm --filter @repo/web exec playwright install --with-deps chromium
+
+      - name: Start API server
+        run: |
+          touch apps/api/.env
+          pnpm --filter @repo/api dev > api.log 2>&1 &
+          echo "Waiting for API server..."
+          npx wait-on http://localhost:4000/health --timeout 60000
+
+      - name: Run E2E tests
+        run: pnpm --filter @repo/web test:e2e
+
+      - name: Print API server logs on failure
+        if: failure()
+        run: cat api.log
+
+  # Mobile (apps/mobile) — lint + typecheck + smoke render test, isolated.
+  # Deliberately NO Postgres/Redis services: the app is a client (ADR-0008 §3),
+  # so this job carries none of the money-path pipeline's weight and runs fully
+  # in parallel with it. Global `turbo lint`/`turbo typecheck` also cover mobile;
+  # this job pins the mobile gates explicitly and adds the jest smoke test that
+  # the api/web-scoped `test` job does not run.
+  mobile:
+    name: mobile
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Mobile consumes @repo/shared and @repo/api-client built output — build
+      # those deps (api-client depends on shared, so order matters).
+      - name: Build internal packages
+        run: |
+          pnpm --filter @repo/shared build
+          pnpm --filter @repo/api-client build
+
+      - uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: ${{ runner.os }}-turbo-mobile-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-mobile-
+            ${{ runner.os }}-turbo-
+
+      - name: Lint
+        run: pnpm --filter @repo/mobile lint
+
+      - name: Typecheck
+        run: pnpm --filter @repo/mobile typecheck
+
+      - name: Smoke render test
+        run: pnpm --filter @repo/mobile test
+

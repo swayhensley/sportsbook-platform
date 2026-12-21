@@ -1,0 +1,1 @@
+-- Dummy migration to align local migrations folder with remote database applied migrations

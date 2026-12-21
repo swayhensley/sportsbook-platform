@@ -1,0 +1,27 @@
+# CODEOWNERS — required reviewers per path.
+# Branch protection's "require review from Code Owners" uses this file.
+# Replace @bug with the GitHub handle(s) / team that must approve.
+#
+# More specific rules win; the last matching pattern applies.
+
+# Default owner for everything
+*                                   @NgatiaJeffers
+
+# Money paths — guard hardest
+apps/api/src/services/bet.service.ts          @NgatiaJeffers
+apps/api/src/services/settlement.service.ts   @NgatiaJeffers
+apps/api/src/services/withdrawal.service.ts   @NgatiaJeffers
+apps/api/src/repositories/wallet.repository.ts @NgatiaJeffers
+apps/api/src/routes/webhooks/**               @NgatiaJeffers
+apps/api/src/lib/daraja-b2c.client.ts         @NgatiaJeffers
+
+# Auth & config
+apps/api/src/config.ts                        @NgatiaJeffers
+apps/api/src/middleware/**                     @NgatiaJeffers
+
+# Schema & migrations — never touch casually
+packages/db/prisma/**                          @NgatiaJeffers
+
+# Agent law & architecture
+CLAUDE.md                                      @NgatiaJeffers
+docs/**                                        @NgatiaJeffers

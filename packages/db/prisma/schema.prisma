@@ -1,0 +1,1277 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PLAYER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  CLOSED
+}
+
+enum VerificationStatus {
+  NOT_STARTED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum KycRecordStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXPIRED
+}
+
+enum KycDocumentType {
+  NATIONAL_ID
+  PASSPORT
+  SELFIE
+  PROOF_OF_ADDRESS
+  OTHER
+}
+
+enum ReviewStatus {
+  OPEN
+  APPROVED
+  REJECTED
+  ESCALATED
+}
+
+enum AdminStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum ProviderType {
+  SPORTSBOOK
+  CASINO
+  CRASH
+  PAYMENT
+}
+
+enum ProviderStatus {
+  ACTIVE
+  DISABLED
+  MAINTENANCE
+}
+
+enum WalletStatus {
+  ACTIVE
+  LOCKED
+  CLOSED
+}
+
+// Double-entry foundation (ADR-0003, Phase A). Operator/system accounts that
+// hold the counterparty side of player wallet movements. Phase A only adds the
+// model + columns; posting two entries per event lands in Phase B.
+enum AccountType {
+  OPERATOR_PNL // house win/loss: gains stakes, pays winnings
+  OPERATOR_TAX // excise + WHT withheld, owed to KRA
+  OPERATOR_BANK_CLEARING // external cash in/out (M-Pesa) counterparty
+  OPERATOR_PROMO // promotional/bonus credit expense counterparty (ADR-0005)
+}
+
+enum LedgerEntryType {
+  DEPOSIT
+  WITHDRAWAL
+  WITHDRAWAL_HOLD
+  WITHDRAWAL_REVERSAL
+  BET_DEBIT
+  BET_WIN_CREDIT
+  BET_REFUND
+  GAME_DEBIT
+  GAME_WIN_CREDIT
+  GAME_REFUND
+  GAME_WIN_REVERSAL
+  BONUS_CREDIT
+  BONUS_DEBIT
+  ADJUSTMENT_CREDIT
+  ADJUSTMENT_DEBIT
+}
+
+enum LedgerEntryStatus {
+  PENDING
+  POSTED
+  REVERSED
+  FAILED
+}
+
+enum PaymentType {
+  DEPOSIT
+  WITHDRAWAL
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  REVERSED
+}
+
+enum WithdrawalReviewStatus {
+  NOT_REQUIRED
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum EventStatus {
+  SCHEDULED
+  LIVE
+  SUSPENDED
+  SETTLED
+  CANCELLED
+}
+
+enum MarketStatus {
+  OPEN
+  SUSPENDED
+  SETTLED
+  VOID
+}
+
+enum SelectionStatus {
+  ACTIVE
+  SUSPENDED
+  WON
+  LOST
+  VOID
+}
+
+// Match-markets taxonomy (ADR-0002). NOTE: phase A (expand) only — markets of
+// these types are catalog data; they are NOT bet-placeable until grading lands
+// in B3. The column on Market is nullable until ingest backfills every row.
+enum MarketType {
+  ONE_X_TWO
+  DOUBLE_CHANCE
+  DRAW_NO_BET
+  OVER_UNDER
+  TEAM_TOTAL
+  BTTS
+  ASIAN_HANDICAP
+  EUROPEAN_HANDICAP
+  CORRECT_SCORE
+  HALF_TIME_FULL_TIME
+  PLAYER_PROP
+  OUTRIGHT
+}
+
+enum BetType {
+  SINGLE
+  MULTI
+  SYSTEM
+}
+
+enum BetStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  OPEN
+  WON
+  LOST
+  VOID
+  CASHED_OUT
+  SETTLED
+}
+
+enum BetLegStatus {
+  OPEN
+  WON
+  LOST
+  VOID
+}
+
+enum OddsFormat {
+  DECIMAL
+  FRACTIONAL
+  AMERICAN
+}
+
+enum CasinoGameType {
+  SLOT
+  CRASH
+  TABLE
+  LIVE
+  VIRTUAL
+}
+
+enum GameSessionStatus {
+  ACTIVE
+  CLOSED
+  EXPIRED
+}
+
+enum GameRoundStatus {
+  OPEN
+  WON
+  LOST
+  VOID
+  SETTLED
+}
+
+enum GameTransactionType {
+  BET
+  WIN
+  REFUND
+  ROLLBACK
+}
+
+enum RiskFlagStatus {
+  OPEN
+  REVIEWING
+  RESOLVED
+  DISMISSED
+}
+
+enum BonusType {
+  FREE_BET
+  DEPOSIT_MATCH
+  CASHBACK
+}
+
+enum UserBonusStatus {
+  AVAILABLE
+  LOCKED
+  USED
+  EXPIRED
+  CANCELLED
+}
+
+// Which segregated wallet bucket a player-side ledger entry moves (ADR-0006 §3).
+// CASH = withdrawable (Wallet.availableAmount); BONUS = bet-only, non-withdrawable
+// (Wallet.bonusAmount). Orthogonal to Σ=0 conservation.
+enum BalanceKind {
+  CASH
+  BONUS
+}
+
+// BonusGrant lifecycle (ADR-0006 §4). Terminal: CLEARED | EXPIRED | FORFEITED.
+enum BonusStatus {
+  PENDING // created at registration; no money moved
+  ACTIVE // KYC-verified & credited; 0 progress
+  WAGERING // progress > 0, requirement unmet
+  CLEARED // requirement met; bonus converted to cash
+  EXPIRED // window elapsed, requirement unmet; bonus reversed
+  FORFEITED // policy/manual reversal; bonus reversed
+}
+
+enum LimitPeriod {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum ResponsibleLimitType {
+  DEPOSIT
+  STAKE
+  LOSS
+  SESSION_TIME
+}
+
+enum WebhookEventStatus {
+  RECEIVED
+  PROCESSED
+  FAILED
+  IGNORED
+}
+
+enum ReconciliationStatus {
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id                 String             @id @default(cuid())
+  publicId           String             @unique @default(cuid())
+  email              String?            @unique
+  phone              String             @unique
+  passwordHash       String?
+  palaceUserCode     Int?               @unique
+  role               Role               @default(PLAYER)
+  status             UserStatus         @default(ACTIVE)
+  verificationStatus VerificationStatus @default(NOT_STARTED)
+  lastLoginAt        DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  profile             UserProfile?
+  sessions            UserSession[]
+  kycRecords          KycRecord[]
+  wallet              Wallet?
+  ledgerEntries       LedgerEntry[]
+  paymentTransactions PaymentTransaction[]
+  betSlips            BetSlip[]
+  gameSessions        GameSession[]
+  gameRounds          GameRound[]
+  riskFlags           RiskFlag[]
+  bonuses             UserBonus[]
+  bonusGrants         BonusGrant[]
+  responsibleLimits   ResponsibleGamingLimit[]
+  selfExclusions      SelfExclusion[]
+  adminNotes          AdminNote[]
+
+  @@index([status, createdAt])
+  @@index([verificationStatus, createdAt])
+  @@index([phone])
+}
+
+model UserProfile {
+  id          String    @id @default(cuid())
+  userId      String    @unique
+  firstName   String?
+  lastName    String?
+  dateOfBirth DateTime?
+  country     String    @default("KE")
+  currency    String    @default("KES")
+  metadata    Json?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model UserSession {
+  id           String    @id @default(cuid())
+  userId       String
+  refreshToken String    @unique
+  ipAddress    String?
+  userAgent    String?
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+}
+
+model KycRecord {
+  id              String          @id @default(cuid())
+  userId          String
+  providerId      String?
+  providerRef     String?
+  status          KycRecordStatus @default(PENDING)
+  rejectionReason String?
+  submittedAt     DateTime        @default(now())
+  reviewedAt      DateTime?
+  expiresAt       DateTime?
+  metadata        Json?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  user      User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  provider  Provider?     @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  documents KycDocument[]
+
+  @@index([userId, createdAt])
+  @@index([status, submittedAt])
+  @@index([providerId, providerRef])
+}
+
+model KycDocument {
+  id          String          @id @default(cuid())
+  kycRecordId String
+  type        KycDocumentType
+  fileUrl     String
+  status      ReviewStatus    @default(OPEN)
+  metadata    Json?
+  createdAt   DateTime        @default(now())
+  reviewedAt  DateTime?
+
+  kycRecord KycRecord @relation(fields: [kycRecordId], references: [id], onDelete: Cascade)
+
+  @@index([kycRecordId])
+  @@index([status, createdAt])
+}
+
+model AdminUser {
+  id           String      @id @default(cuid())
+  email        String      @unique
+  passwordHash String
+  name         String?
+  status       AdminStatus @default(ACTIVE)
+  lastLoginAt  DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  sessions  AdminSession[]
+  roles     AdminUserRole[]
+  auditLogs AuditLog[]
+  notes     AdminNote[]
+}
+
+model AdminSession {
+  id           String    @id @default(cuid())
+  adminUserId  String
+  refreshToken String    @unique
+  ipAddress    String?
+  userAgent    String?
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  adminUser AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+
+  @@index([adminUserId, createdAt])
+  @@index([expiresAt])
+}
+
+model AdminRole {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users       AdminUserRole[]
+  permissions AdminRolePermission[]
+}
+
+model AdminPermission {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+
+  roles AdminRolePermission[]
+}
+
+model AdminUserRole {
+  adminUserId String
+  adminRoleId String
+  createdAt   DateTime @default(now())
+
+  adminUser AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+  adminRole AdminRole @relation(fields: [adminRoleId], references: [id], onDelete: Cascade)
+
+  @@id([adminUserId, adminRoleId])
+}
+
+model AdminRolePermission {
+  adminRoleId       String
+  adminPermissionId String
+  createdAt         DateTime @default(now())
+
+  adminRole       AdminRole       @relation(fields: [adminRoleId], references: [id], onDelete: Cascade)
+  adminPermission AdminPermission @relation(fields: [adminPermissionId], references: [id], onDelete: Cascade)
+
+  @@id([adminRoleId, adminPermissionId])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  adminUserId String?
+  action      String
+  entityType  String
+  entityId    String?
+  ipAddress   String?
+  userAgent   String?
+  before      Json?
+  after       Json?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  adminUser AdminUser? @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
+
+  @@index([adminUserId, createdAt])
+  @@index([entityType, entityId])
+  @@index([action, createdAt])
+}
+
+model Provider {
+  id        String         @id @default(cuid())
+  type      ProviderType
+  name      String
+  slug      String         @unique
+  status    ProviderStatus @default(ACTIVE)
+  baseUrl   String?
+  metadata  Json?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  credentials        ProviderCredential[]
+  kycRecords         KycRecord[]
+  sports             Sport[]
+  events             SportEvent[]
+  games              CasinoGame[]
+  payments           PaymentTransaction[]
+  webhookEvents      ProviderWebhookEvent[]
+  reconciliationRuns ReconciliationRun[]
+
+  @@index([type, status])
+}
+
+model ProviderCredential {
+  id         String    @id @default(cuid())
+  providerId String
+  keyName    String
+  secretRef  String
+  expiresAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, keyName])
+}
+
+model Wallet {
+  id              String       @id @default(cuid())
+  userId          String       @unique
+  currency        String       @default("KES")
+  availableAmount Decimal      @default(0) @db.Decimal(18, 2)
+  reservedAmount  Decimal      @default(0) @db.Decimal(18, 2)
+  // Segregated bonus sub-balance (ADR-0006 §3). Bet-only, non-withdrawable; cash
+  // stays in availableAmount. Ledger-synced by mutateWalletBalance (Phase B-impl-4).
+  bonusAmount     Decimal      @default(0) @db.Decimal(18, 2)
+  status          WalletStatus @default(ACTIVE)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  ledgerEntries       LedgerEntry[]
+  paymentTransactions PaymentTransaction[]
+  betSlips            BetSlip[]
+  gameTransactions    GameTransaction[]
+
+  @@index([status])
+}
+
+model LedgerEntry {
+  id                   String            @id @default(cuid())
+  // Double-entry foundation (ADR-0003, Phase A): exactly one of {walletId,
+  // accountId} is set (player side XOR operator side), enforced by the
+  // ledger_entry_wallet_xor_account CHECK constraint. walletId is now nullable
+  // to allow the operator side; today every row is still a player (walletId) row.
+  walletId             String?
+  accountId            String?
+  transactionGroupId   String?
+  // Nullable from ADR-0003 Phase B: operator-side entries for flows with no
+  // related user carry null. The deposit flow still sets it to the depositor.
+  userId               String?
+  type                 LedgerEntryType
+  status               LedgerEntryStatus @default(PENDING)
+  // Which segregated bucket a player-side entry moves (ADR-0006 §3). Defaults
+  // CASH so every existing row is valid; operator-side (accountId) entries ignore it.
+  balanceKind          BalanceKind       @default(CASH)
+  amount               Decimal           @db.Decimal(18, 2)
+  currency             String            @default("KES")
+  balanceBefore        Decimal           @db.Decimal(18, 2)
+  balanceAfter         Decimal           @db.Decimal(18, 2)
+  idempotencyKey       String            @unique
+  reference            String?
+  paymentTransactionId String?
+  betSlipId            String?
+  gameRoundId          String?
+  // Links a bonus-effecting entry to its grant, for audit/reconciliation (ADR-0006 §8).
+  bonusGrantId         String?
+  metadata             Json?
+  postedAt             DateTime?
+  createdAt            DateTime          @default(now())
+
+  wallet             Wallet?             @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  account            Account?            @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  user               User?               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  paymentTransaction PaymentTransaction? @relation(fields: [paymentTransactionId], references: [id], onDelete: SetNull)
+  betSlip            BetSlip?            @relation(fields: [betSlipId], references: [id], onDelete: SetNull)
+  gameRound          GameRound?          @relation(fields: [gameRoundId], references: [id], onDelete: SetNull)
+  bonusGrant         BonusGrant?         @relation(fields: [bonusGrantId], references: [id], onDelete: SetNull)
+
+  @@index([walletId, createdAt])
+  @@index([userId, createdAt])
+  @@index([type, status, createdAt])
+  @@index([paymentTransactionId])
+  @@index([betSlipId])
+  @@index([gameRoundId])
+  @@index([accountId, createdAt])
+  @@index([transactionGroupId])
+  @@index([bonusGrantId])
+}
+
+// Operator/system account (double-entry foundation, ADR-0003 Phase A). One row
+// per AccountType (singleton). Balance is computed from its LedgerEntry rows —
+// never a stored running total (CLAUDE.md §1/§6.7).
+model Account {
+  id        String      @id @default(cuid())
+  type      AccountType @unique
+  name      String
+  currency  String      @default("KES")
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  ledgerEntries LedgerEntry[]
+}
+
+model PaymentTransaction {
+  id                String                 @id @default(cuid())
+  userId            String
+  walletId          String
+  providerId        String?
+  type              PaymentType
+  status            PaymentStatus          @default(PENDING)
+  amount            Decimal                @db.Decimal(18, 2)
+  feeAmount         Decimal                @default(0) @db.Decimal(18, 2)
+  currency          String                 @default("KES")
+  providerReference String?
+  providerStatus    String?
+  customerPhone     String?
+  withdrawalReview  WithdrawalReviewStatus @default(NOT_REQUIRED)
+  idempotencyKey    String                 @unique
+  failureReason     String?
+  requestedAt       DateTime               @default(now())
+  completedAt       DateTime?
+  metadata          Json?
+
+  user          User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  wallet        Wallet        @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  provider      Provider?     @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  ledgerEntries LedgerEntry[]
+
+  @@index([userId, requestedAt])
+  @@index([walletId, requestedAt])
+  @@index([type, status, requestedAt])
+  @@index([withdrawalReview, requestedAt])
+  @@index([providerId, providerReference])
+}
+
+model ProviderWebhookEvent {
+  id              String             @id @default(cuid())
+  providerId      String
+  eventType       String
+  externalEventId String?
+  status          WebhookEventStatus @default(RECEIVED)
+  payload         Json
+  errorMessage    String?
+  receivedAt      DateTime           @default(now())
+  processedAt     DateTime?
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Restrict)
+
+  @@unique([providerId, externalEventId])
+  @@index([providerId, status, receivedAt])
+  @@index([eventType, receivedAt])
+}
+
+model Sport {
+  id           String   @id @default(cuid())
+  providerId   String?
+  externalId   String?
+  name         String
+  slug         String   @unique
+  displayOrder Int      @default(0)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  provider     Provider?     @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  competitions Competition[]
+  events       SportEvent[]
+
+  @@unique([providerId, externalId])
+  @@index([isActive, displayOrder])
+}
+
+model Competition {
+  id          String    @id @default(cuid())
+  sportId     String
+  providerId  String?
+  externalId  String?
+  name        String
+  countryCode String?
+  isActive    Boolean   @default(true)
+  startsAt    DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  sport  Sport        @relation(fields: [sportId], references: [id], onDelete: Cascade)
+  events SportEvent[]
+
+  @@unique([providerId, externalId])
+  @@index([sportId, isActive])
+  @@index([countryCode])
+}
+
+model SportEvent {
+  id            String      @id @default(cuid())
+  sportId       String
+  competitionId String?
+  providerId    String?
+  externalId    String?
+  name          String
+  homeName      String?
+  awayName      String?
+  startsAt      DateTime
+  status        EventStatus @default(SCHEDULED)
+  metadata      Json?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  sport       Sport        @relation(fields: [sportId], references: [id], onDelete: Cascade)
+  competition Competition? @relation(fields: [competitionId], references: [id], onDelete: SetNull)
+  provider    Provider?    @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  markets     Market[]
+
+  @@unique([providerId, externalId])
+  @@index([sportId, startsAt])
+  @@index([competitionId, startsAt])
+  @@index([status, startsAt])
+}
+
+model Market {
+  id               String       @id @default(cuid())
+  eventId          String
+  providerMarketId String?
+  marketType       MarketType?
+  name             String
+  line             Decimal?     @db.Decimal(18, 4)
+  status           MarketStatus @default(OPEN)
+  isLive           Boolean      @default(false)
+  metadata         Json?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  event      SportEvent  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  selections Selection[]
+
+  @@unique([eventId, providerMarketId])
+  @@index([eventId, status])
+  @@index([isLive, status])
+  @@index([eventId, marketType])
+}
+
+model Selection {
+  id                  String          @id @default(cuid())
+  marketId            String
+  providerSelectionId String?
+  name                String
+  status              SelectionStatus @default(ACTIVE)
+  currentOdds         Decimal?        @db.Decimal(18, 4)
+  probability         Decimal?        @db.Decimal(18, 8)
+  metadata            Json?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  market        Market         @relation(fields: [marketId], references: [id], onDelete: Cascade)
+  oddsSnapshots OddsSnapshot[]
+  betLegs       BetLeg[]
+
+  @@unique([marketId, providerSelectionId])
+  @@index([marketId, status])
+}
+
+model OddsSnapshot {
+  id          String     @id @default(cuid())
+  selectionId String
+  odds        Decimal    @db.Decimal(18, 4)
+  format      OddsFormat @default(DECIMAL)
+  source      String?
+  capturedAt  DateTime   @default(now())
+
+  selection Selection @relation(fields: [selectionId], references: [id], onDelete: Cascade)
+
+  @@index([selectionId, capturedAt])
+  @@index([capturedAt])
+}
+
+// Head-to-head / form source (ADR-0002 §5). Accumulated finished results used to
+// derive H2H summaries and recent form for the match-detail page. Read-only
+// catalog enrichment — NOT a market, NOT bet-bearing, no financial linkage.
+model MatchResult {
+  id         String   @id @default(cuid())
+  sportKey   String
+  externalId String?
+  homeName   String
+  awayName   String
+  homeScore  Int
+  awayScore  Int
+  playedAt   DateTime
+  createdAt  DateTime @default(now())
+
+  @@unique([sportKey, externalId])
+  @@index([homeName, awayName, playedAt])
+  @@index([sportKey, playedAt])
+}
+
+model BetSlip {
+  id               String    @id @default(cuid())
+  userId           String
+  walletId         String
+  type             BetType   @default(SINGLE)
+  status           BetStatus @default(PENDING)
+  stakeAmount      Decimal   @db.Decimal(18, 2)
+  potentialPayout  Decimal   @db.Decimal(18, 2)
+  settledPayout    Decimal?  @db.Decimal(18, 2)
+  currency         String    @default("KES")
+  totalOdds        Decimal   @db.Decimal(18, 4)
+  // Bonus funding (ADR-0006 §8). bonusGrantId = the grant a bonus-funded bet draws
+  // from (null for cash bets); bonusFundedStake = whole stake for a bonus bet (D2:
+  // no mixing), 0 for cash bets. Set by placement in Phase B-impl-4/5; unused here.
+  bonusGrantId     String?
+  bonusFundedStake Decimal   @default(0) @db.Decimal(18, 2)
+  acceptedAt       DateTime?
+  settledAt        DateTime?
+  idempotencyKey   String    @unique
+  metadata         Json?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  user                  User                        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  wallet                Wallet                      @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  bonusGrant            BonusGrant?                 @relation(fields: [bonusGrantId], references: [id], onDelete: SetNull)
+  legs                  BetLeg[]
+  ledgerEntries         LedgerEntry[]
+  wageringContributions BonusWageringContribution[]
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([settledAt])
+  @@index([bonusGrantId])
+}
+
+model BetLeg {
+  id          String       @id @default(cuid())
+  betSlipId   String
+  selectionId String
+  odds        Decimal      @db.Decimal(18, 4)
+  status      BetLegStatus @default(OPEN)
+  result      String?
+  settledAt   DateTime?
+  metadata    Json?
+  createdAt   DateTime     @default(now())
+
+  betSlip   BetSlip   @relation(fields: [betSlipId], references: [id], onDelete: Cascade)
+  selection Selection @relation(fields: [selectionId], references: [id], onDelete: Restrict)
+
+  @@index([betSlipId])
+  @@index([selectionId, status])
+}
+
+model CasinoGame {
+  id           String         @id @default(cuid())
+  providerId   String
+  externalId   String
+  name         String
+  slug         String         @unique
+  type         CasinoGameType
+  isActive     Boolean        @default(true)
+  thumbnailUrl String?
+  metadata     Json?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  provider Provider      @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  sessions GameSession[]
+  rounds   GameRound[]
+
+  @@unique([providerId, externalId])
+  @@index([type, isActive])
+}
+
+model GameSession {
+  id                String            @id @default(cuid())
+  userId            String
+  gameId            String
+  providerSessionId String?
+  status            GameSessionStatus @default(ACTIVE)
+  ipAddress         String?
+  userAgent         String?
+  startedAt         DateTime          @default(now())
+  endedAt           DateTime?
+  metadata          Json?
+
+  user   User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  game   CasinoGame  @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  rounds GameRound[]
+
+  @@unique([gameId, providerSessionId])
+  @@index([userId, startedAt])
+  @@index([status, startedAt])
+}
+
+model GameRound {
+  id              String          @id @default(cuid())
+  userId          String
+  gameId          String
+  gameSessionId   String?
+  providerRoundId String
+  status          GameRoundStatus @default(OPEN)
+  stakeAmount     Decimal         @default(0) @db.Decimal(18, 2)
+  winAmount       Decimal         @default(0) @db.Decimal(18, 2)
+  currency        String          @default("KES")
+  startedAt       DateTime        @default(now())
+  settledAt       DateTime?
+  metadata        Json?
+
+  user          User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  game          CasinoGame        @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  gameSession   GameSession?      @relation(fields: [gameSessionId], references: [id], onDelete: SetNull)
+  transactions  GameTransaction[]
+  ledgerEntries LedgerEntry[]
+
+  @@unique([gameId, providerRoundId])
+  @@index([userId, startedAt])
+  @@index([status, startedAt])
+}
+
+model GameTransaction {
+  id                String              @id @default(cuid())
+  walletId          String
+  gameRoundId       String
+  type              GameTransactionType
+  amount            Decimal             @db.Decimal(18, 2)
+  currency          String              @default("KES")
+  providerReference String?
+  idempotencyKey    String              @unique
+  metadata          Json?
+  createdAt         DateTime            @default(now())
+
+  wallet    Wallet    @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  gameRound GameRound @relation(fields: [gameRoundId], references: [id], onDelete: Cascade)
+
+  @@index([walletId, createdAt])
+  @@index([gameRoundId, createdAt])
+  @@index([type, createdAt])
+}
+
+model RiskFlag {
+  id         String         @id @default(cuid())
+  userId     String
+  category   String
+  status     RiskFlagStatus @default(OPEN)
+  severity   Int            @default(1)
+  reason     String
+  metadata   Json?
+  reviewedAt DateTime?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([status, severity, createdAt])
+}
+
+model ResponsibleGamingLimit {
+  id        String               @id @default(cuid())
+  userId    String
+  type      ResponsibleLimitType
+  period    LimitPeriod
+  amount    Decimal?             @db.Decimal(18, 2)
+  minutes   Int?
+  startsAt  DateTime             @default(now())
+  endsAt    DateTime?
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, type, period])
+  @@index([endsAt])
+}
+
+model SelfExclusion {
+  id        String    @id @default(cuid())
+  userId    String
+  reason    String?
+  startsAt  DateTime  @default(now())
+  endsAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, startsAt])
+  @@index([endsAt])
+}
+
+model AdminNote {
+  id          String   @id @default(cuid())
+  userId      String
+  adminUserId String?
+  note        String
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  adminUser AdminUser? @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([adminUserId, createdAt])
+}
+
+model BonusCampaign {
+  id        String    @id @default(cuid())
+  name      String
+  type      BonusType
+  isActive  Boolean   @default(false)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  rules     Json
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  userBonuses UserBonus[]
+
+  @@index([isActive, startsAt, endsAt])
+}
+
+model ReconciliationRun {
+  id            String               @id @default(cuid())
+  providerId    String?
+  status        ReconciliationStatus @default(RUNNING)
+  scope         String
+  startedAt     DateTime             @default(now())
+  finishedAt    DateTime?
+  totalCount    Int                  @default(0)
+  matchedCount  Int                  @default(0)
+  mismatchCount Int                  @default(0)
+  metadata      Json?
+
+  provider      Provider?                   @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  discrepancies ReconciliationDiscrepancy[]
+
+  @@index([providerId, startedAt])
+  @@index([status, startedAt])
+}
+
+model ReconciliationDiscrepancy {
+  id                   String    @id @default(cuid())
+  runId                String
+  paymentTransactionId String?
+  type                 String
+  description          String
+  amount               Decimal   @db.Decimal(18, 2)
+  currency             String    @default("KES")
+  resolvedAt           DateTime?
+  metadata             Json?
+  createdAt            DateTime  @default(now())
+
+  run ReconciliationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([runId])
+  @@index([type, createdAt])
+  @@index([resolvedAt])
+}
+
+// Daily ledger-conservation reconciliation (Phase D lite). DISTINCT from the
+// provider-payment ReconciliationRun above (which matches PaymentTransaction rows
+// against provider records) — this asserts the two double-entry conservation
+// invariants over the whole book, READ-ONLY, and keeps its own history so
+// "it reconciled every night" is evidenced, not remembered:
+//   INV-1 per wallet: availableAmount + bonusAmount == Σ(that wallet's ledger legs),
+//         grouped by BalanceKind (CASH → availableAmount, BONUS → bonusAmount),
+//         computed from LedgerEntry alone (never trusting balanceAfter).
+//   INV-2 per group: every transactionGroupId's legs sum to zero.
+// The service NEVER mutates money tables; it only writes these two report tables.
+model LedgerReconciliationRun {
+  id               String               @id @default(cuid())
+  status           ReconciliationStatus @default(RUNNING)
+  // Invariant verdict for the run: true iff zero discrepancies were found.
+  ok               Boolean              @default(false)
+  walletsChecked   Int                  @default(0)
+  groupsChecked    Int                  @default(0)
+  discrepancyCount Int                  @default(0)
+  // Logical run instant (the `now` passed to runReconciliation) + any run notes.
+  runAt            DateTime             @default(now())
+  startedAt        DateTime             @default(now())
+  finishedAt       DateTime?
+  metadata         Json?
+
+  discrepancies LedgerReconciliationDiscrepancy[]
+
+  @@index([startedAt])
+  @@index([ok, startedAt])
+}
+
+model LedgerReconciliationDiscrepancy {
+  id     String @id @default(cuid())
+  runId  String
+  // "INV1_WALLET" (per-wallet/kind drift) or "INV2_GROUP" (unbalanced group).
+  invariant String
+  // INV-1 fields — which wallet/bucket diverged.
+  walletId    String?
+  balanceKind BalanceKind?
+  // INV-2 field — which transaction group failed to net to zero.
+  groupId String?
+  // expected = the independently-computed number (Σ ledger legs, or 0 for a group);
+  // actual   = the stored/aggregate number (wallet row, or the group's leg sum);
+  // drift    = actual − expected (always populated; the headline number).
+  expected  Decimal? @db.Decimal(18, 2)
+  actual    Decimal? @db.Decimal(18, 2)
+  drift     Decimal  @db.Decimal(18, 2)
+  createdAt DateTime @default(now())
+
+  run LedgerReconciliationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([runId])
+  @@index([invariant, createdAt])
+}
+
+model WebhookDlqEntry {
+  id            String    @id @default(cuid())
+  jobId         String?
+  jobName       String
+  payload       Json
+  failureReason String
+  attemptsMade  Int
+  exhaustedAt   DateTime  @default(now())
+  resolvedAt    DateTime?
+  metadata      Json?
+
+  @@index([jobName, exhaustedAt])
+  @@index([resolvedAt])
+}
+
+model SettlementDlqEntry {
+  id            String    @id @default(cuid())
+  betSlipId     String
+  jobId         String?
+  payload       Json
+  failureReason String
+  attemptsMade  Int
+  exhaustedAt   DateTime  @default(now())
+  resolvedAt    DateTime?
+  metadata      Json?
+
+  @@index([betSlipId])
+  @@index([resolvedAt])
+}
+
+// Runtime platform kill switches (payment intake pause). One row per flag key
+// (e.g. DEPOSITS_ENABLED / WITHDRAWALS_ENABLED). Absence of a row = use the env
+// boot default; a row is the live runtime override an admin flips without a deploy.
+// Every flip is audit-logged separately (AuditLog, action PLATFORM_FLAG_SET).
+model PlatformFlag {
+  key       String   @id
+  enabled   Boolean
+  updatedBy String? // actor userId of the last flip (Users with role ADMIN)
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+}
+
+// String-valued sibling of PlatformFlag: runtime config an admin sets without a
+// deploy where the value is NOT a boolean (PlatformFlag is enabled:Boolean only).
+// First key: MIN_APP_VERSION — the server-enforced mobile version floor on money
+// endpoints (ADR-0008 M2). Row ABSENT = unset = no floor (default open, same
+// philosophy as the kill switches defaulting enabled). Every set/clear is
+// audit-logged separately (AuditLog, action PLATFORM_CONFIG_SET).
+model PlatformConfig {
+  key       String   @id
+  value     String
+  updatedBy String? // actor userId of the last change (Users with role ADMIN)
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+}
+
+model DailyReportMetric {
+  id               String   @id @default(cuid())
+  reportDate       DateTime
+  currency         String   @default("KES")
+  registrations    Int      @default(0)
+  activeUsers      Int      @default(0)
+  depositAmount    Decimal  @default(0) @db.Decimal(18, 2)
+  withdrawalAmount Decimal  @default(0) @db.Decimal(18, 2)
+  sportsbookStake  Decimal  @default(0) @db.Decimal(18, 2)
+  sportsbookPayout Decimal  @default(0) @db.Decimal(18, 2)
+  casinoStake      Decimal  @default(0) @db.Decimal(18, 2)
+  casinoPayout     Decimal  @default(0) @db.Decimal(18, 2)
+  bonusAmount      Decimal  @default(0) @db.Decimal(18, 2)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([reportDate, currency])
+  @@index([reportDate])
+}
+
+model UserBonus {
+  id         String          @id @default(cuid())
+  userId     String
+  campaignId String
+  status     UserBonusStatus @default(AVAILABLE)
+  amount     Decimal         @db.Decimal(18, 2)
+  currency   String          @default("KES")
+  expiresAt  DateTime?
+  usedAt     DateTime?
+  createdAt  DateTime        @default(now())
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  campaign BonusCampaign @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+
+  @@index([userId, status])
+  @@index([campaignId, status])
+  @@index([expiresAt])
+}
+
+// Registration-bonus grant + wagering state machine (ADR-0006). Purpose-built for
+// the wagering lifecycle (D7 — the legacy UserBonus/BonusCampaign scaffold is left
+// untouched). Holds lifecycle + snapshotted policy + accrued progress ONLY; money
+// lives in the ledger + Wallet buckets (never a stored balance — CLAUDE.md §6.7).
+// No behaviour is wired in this migration (Phase B-impl-2+ does that).
+model BonusGrant {
+  id          String      @id @default(cuid())
+  userId      String
+  campaignKey String // policy source, e.g. "REGISTRATION_2026"
+  status      BonusStatus @default(PENDING)
+  amount      Decimal     @db.Decimal(18, 2)
+
+  // Policy SNAPSHOT — copied from config at creation, immutable per grant (ADR-0006
+  // §4.1) so a later config change never mutates a live grant. Defaults 5×/1.50/30d.
+  wageringMultiplier Decimal @db.Decimal(18, 4)
+  minOdds            Decimal @db.Decimal(18, 4)
+  expiryDays         Int
+
+  wageringRequired Decimal @db.Decimal(18, 2) // = amount × wageringMultiplier
+  wageringProgress Decimal @default(0) @db.Decimal(18, 2)
+
+  activatedAt DateTime? // ACTIVE (credited); expiry clock starts here (D5)
+  clearedAt   DateTime?
+  expiresAt   DateTime? // = activatedAt + expiryDays
+  expiredAt   DateTime? // set when the sweep transitions a grant to EXPIRED (B-impl-7)
+  forfeitedAt DateTime?
+  metadata    Json?
+  createdAt   DateTime  @default(now()) // PENDING at registration
+  updatedAt   DateTime  @updatedAt
+
+  user                  User                        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  ledgerEntries         LedgerEntry[]
+  betSlips              BetSlip[]
+  wageringContributions BonusWageringContribution[]
+
+  @@unique([userId, campaignKey]) // one registration grant per user (idempotent, D1)
+  @@index([userId, status])
+  @@index([status, expiresAt]) // expiry-sweep job (Phase B-impl-7)
+}
+
+// Auditable wagering accrual (ADR-0006 D8): one row per settled bonus-funded
+// qualifying bet, linking bet → grant → amount counted, so progress is fully
+// reconstructable and never a bare counter. Written by Phase B-impl-5.
+model BonusWageringContribution {
+  id               String   @id @default(cuid())
+  bonusGrantId     String
+  betSlipId        String
+  bonusFundedStake Decimal  @db.Decimal(18, 2) // the bet's whole stake (D2: no mixing)
+  counted          Decimal  @db.Decimal(18, 2) // = bonusFundedStake (below-floor bets refused at placement, B-impl-5)
+  oddsBasis        Decimal  @db.Decimal(18, 4) // BetSlip.totalOdds vs minOdds (D4)
+  settledAt        DateTime
+  createdAt        DateTime @default(now())
+
+  bonusGrant BonusGrant @relation(fields: [bonusGrantId], references: [id], onDelete: Restrict)
+  betSlip    BetSlip    @relation(fields: [betSlipId], references: [id], onDelete: Restrict)
+
+  @@unique([bonusGrantId, betSlipId]) // idempotent accrual per bet
+  @@index([bonusGrantId])
+  @@index([betSlipId])
+}

@@ -1,0 +1,18 @@
+node_modules
+.turbo
+.next
+dist
+coverage
+test-results
+playwright-report
+.env
+.env.audit-bak
+.env.local
+.env.*.local
+*.log
+*.tsbuildinfo
+prisma/dev.db
+.local
+
+# Legacy customer export (real phone numbers + balances) - never commit
+scripts/profiles.xlsx

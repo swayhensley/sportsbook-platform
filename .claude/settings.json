@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node --import tsx --test src/test/bet.service.test.ts src/test/place.route.test.ts)",
+      "Bash(pnpm install *)",
+      "Bash(pnpm test *)",
+      "Bash(node --import tsx --test src/test/mpesa.service.test.ts)",
+      "Bash(node --import tsx --test src/test/**/*.test.ts)",
+      "WebFetch(domain:api.oddspapi.com)",
+      "WebFetch(domain:docs.oddspapi.com)",
+      "Read(//run/media/termito/Mad\\\\ Stalker/_What_that_again/_workspace/sportsbook-platform/apps/web/lib/**)",
+      "Read(//run/media/termito/Mad\\\\ Stalker/_What_that_again/_workspace/sportsbook-platform/apps/api/src/services/odds/**)",
+      "Read(//run/media/termito/Mad\\\\ Stalker/_What_that_again/_workspace/sportsbook-platform/packages/shared/src/types/**)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:www.npmjs.com)"
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "include": [
+    "src/services/bet.service.ts",
+    "src/services/settlement.service.ts",
+    "src/services/wallet.service.ts",
+    "src/services/bonus.service.ts",
+    "src/services/ledger-reconciliation.service.ts",
+    "src/services/platform-flag.service.ts",
+    "src/services/platform-config.service.ts",
+    "src/services/withdrawal.service.ts",
+    "src/services/mpesa.service.ts",
+    "src/services/casino.service.ts"
+  ],
+  "branches": 100,
+  "per-file": true,
+  "reporter": ["text", "json", "html"],
+  "all": true
+}

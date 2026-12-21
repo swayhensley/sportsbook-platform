@@ -1,0 +1,348 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ───────────────────────────────────────────────
+   SPORTSBOOK PLATFORM DESIGN SYSTEM — LIGHT THEME (Football-First)
+   ─────────────────────────────────────────────── */
+
+:root {
+  color-scheme: light;
+
+  /* ── Light Surface Palette ── */
+  --color-page: #F5F7FA;          /* Page background (off-white) */
+  --color-topbar: #2B3990;        /* Navy brand header */
+  --color-sidebar: #FFFFFF;       /* Sidebar background */
+  --color-card: #FFFFFF;          /* Card surface background */
+  --color-card-border: #E8ECF0;   /* Subtle card border */
+  --color-divider: #E8ECF0;       /* Section divider color */
+
+  /* ── Text Color Hierarchy ── */
+  --color-text-primary: #0D1117;  /* Primary near black */
+  --color-text-secondary: #4A5568;/* Secondary body text */
+  --color-text-muted: #94A3B8;    /* Muted text */
+  --color-text-on-navy: #FFFFFF;  /* Contrast text on navy bg */
+
+  /* ── CTAs & Active States ── */
+  --color-primary-cta: #0255F8;        /* Electric blue (Sign Up, Place Bet) */
+  --color-primary-cta-hover: #0244D4;  /* Hover state */
+  --color-secondary-cta: #F26522;      /* Orange (Claim Now, promos) */
+  --color-secondary-cta-hover: #D4561C;/* Hover state */
+
+  /* ── State Indicators ── */
+  --color-live-green: #16A34A;
+  --color-live-bg-pill: rgba(22, 163, 74, 0.10);
+  --color-win-gold: #D4A843;      /* Winnings & returns only */
+  --color-error-red: #DC2626;
+
+  /* ── Odds Button States ── */
+  --color-odds-bg: #F0F4FF;
+  --color-odds-text: #2B3990;
+  --color-odds-active: #0255F8;
+
+  /* ── Dimension Variables ── */
+  --sidebar-width: 220px;
+  --topbar-height: 56px;
+  --betslip-width: 280px;
+
+  /* ── Font Variables ── */
+  --font-heading: "Segoe UI", Arial, sans-serif;
+  --font-body: "Segoe UI", Arial, sans-serif;
+  --font-mono: "Cascadia Mono", "Consolas", monospace;
+
+  /* ── Token aliases: bridge Tailwind config → actual values ── */
+  /* Tailwind config references these names; globals defined different names above */
+  --color-text: var(--color-text-primary);
+  --color-text-disabled: #CBD5E0;
+  --color-primary: var(--color-primary-cta);
+  --color-primary-light: var(--color-primary-cta-hover);
+  --color-primary-dark: #0140BB;
+  --color-primary-muted: rgba(2, 85, 248, 0.10);
+  --color-gold: var(--color-win-gold);
+  --color-gold-light: #E5C26A;
+  --color-gold-muted: rgba(212, 168, 67, 0.10);
+  --color-orange: var(--color-secondary-cta);
+  --color-orange-light: var(--color-secondary-cta-hover);
+  --color-orange-dark: #B54415;
+  --color-orange-muted: rgba(242, 101, 34, 0.10);
+  --color-green: var(--color-live-green);
+  --color-green-muted: rgba(22, 163, 74, 0.10);
+  --color-red: var(--color-error-red);
+  --color-red-muted: rgba(220, 38, 38, 0.10);
+  --color-purple: #7C3AED;
+  --color-border: var(--color-card-border);
+  --color-border-subtle: rgba(43, 57, 144, 0.08);
+  --color-border-strong: #2B3990;
+  --color-card-hover: #F8FAFC;
+  --color-surface-elevated: #FFFFFF;
+  --color-input: #FFFFFF;
+
+  /* ── Border radius ── */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1rem;
+  --radius-pill: 9999px;
+
+  /* ── Shadows ── */
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-elevated: 0 4px 16px rgba(0, 0, 0, 0.08);
+  --shadow-blue-glow: 0 0 0 3px rgba(2, 85, 248, 0.20);
+
+  /* ── Transitions ── */
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 350ms;
+}
+
+/* ───────────────────────────────────────────────
+   BASE RESETS & DEFAULTS
+   ─────────────────────────────────────────────── */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+  font-weight: 400;
+  line-height: 1.5;
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(43, 57, 144, 0.15);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(43, 57, 144, 0.3);
+}
+
+/* ── Typography Settings ── */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+/* All numbers must use monospaced tabular numerals */
+.mono-num,
+.font-mono {
+  font-family: var(--font-mono) !important;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* ───────────────────────────────────────────────
+   KEYFRAME ANIMATIONS (GPU-Accelerated)
+   ─────────────────────────────────────────────── */
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes live-dot-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(1.1); }
+}
+
+@keyframes odds-flash-up {
+  0% { background-color: rgba(22, 163, 74, 0.3); }
+  100% { background-color: var(--color-odds-bg); }
+}
+
+@keyframes odds-flash-down {
+  0% { background-color: rgba(220, 38, 38, 0.2); }
+  100% { background-color: var(--color-odds-bg); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes betslip-pop {
+  0% { transform: scale(0.6); }
+  50% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
+/* ───────────────────────────────────────────────
+   UTILITY & COMPONENT CLASSES
+   ─────────────────────────────────────────────── */
+
+@layer utilities {
+  .page-transition {
+    animation: fade-in 150ms ease-out;
+  }
+
+  .scrollbar-hidden {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hidden::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@layer components {
+  /* Skeleton base styling */
+  .skeleton {
+    background-color: rgba(255, 255, 255, 0.06);
+    border-radius: var(--radius-sm);
+  }
+
+  /* Skeleton loader with shimmer animation */
+  .skeleton-loader {
+    background: linear-gradient(
+      90deg,
+      #F0F4FF 25%,
+      #FFFFFF 50%,
+      #F0F4FF 75%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite ease-in-out;
+  }
+
+  /* Dark themed shimmer skeleton */
+  .skeleton-dark {
+    background: linear-gradient(
+      90deg,
+      #131720 25%,
+      #1A1F2E 50%,
+      #131720 75%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite ease-in-out;
+  }
+
+  /* Live Pulsing circle */
+  .live-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background-color: var(--color-live-green);
+    animation: live-dot-pulse 1.8s ease-in-out infinite;
+    will-change: opacity, transform;
+  }
+
+  /* Odds button base transition */
+  .odds-btn-transition {
+    transition: background-color 120ms ease-out, color 120ms ease-out;
+    will-change: background-color, color;
+  }
+
+  /* Flash triggers for price changes */
+  .flash-up {
+    animation: odds-flash-up 200ms ease-out forwards;
+    will-change: background-color;
+  }
+
+  .flash-down {
+    animation: odds-flash-down 200ms ease-out forwards;
+    will-change: background-color;
+  }
+
+  /* ── Form: text input ── */
+  .input-field {
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+    background-color: var(--color-input);
+    border: 1.5px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--color-text);
+    outline: none;
+    transition: border-color var(--duration-fast) ease-out, box-shadow var(--duration-fast) ease-out;
+  }
+  .input-field:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(2, 85, 248, 0.12);
+  }
+  .input-field::placeholder {
+    color: var(--color-text-muted);
+  }
+  .input-field:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background-color: var(--color-card-hover);
+  }
+
+  /* ── Button: primary CTA (#0255F8 blue) ── */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-primary);
+    color: #FFFFFF;
+    font-weight: 600;
+    font-size: 0.9375rem;
+    border-radius: var(--radius-lg);
+    border: none;
+    cursor: pointer;
+    transition: background-color var(--duration-fast) ease-out, opacity var(--duration-fast) ease-out;
+    text-decoration: none;
+    padding: 0.75rem 1.25rem;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--color-primary-light);
+  }
+  .btn-primary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  /* ── Card: white surface with border and shadow ── */
+  .card {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Active Sidebar Item - Instant border toggle */
+  .sidebar-active-item {
+    border-left: 3px solid var(--color-secondary-cta);
+    color: var(--color-secondary-cta) !important;
+    background-color: rgba(242, 101, 34, 0.08);
+  }
+
+  /* Sidebar items hover */
+  .sidebar-item-hover:hover {
+    background-color: rgba(2, 85, 248, 0.05);
+  }
+
+  /* Card Hover Scale */
+  .card-hover-scale {
+    transition: transform 150ms ease-out;
+    will-change: transform;
+  }
+  .card-hover-scale:hover {
+    transform: scale(1.03);
+  }
+}
