@@ -8,11 +8,13 @@
  *   PM-1 deposit → SUCCEEDED at once, wallet += amount, balanced double-entry pair
  *   PM-2 withdrawal → SUCCEEDED at once, wallet −= amount, hold pair sums to zero
  *   PM-3 withdrawal above balance → rejected, nothing posted
+ *   PM-4 PAYMENT_PROVIDER=playmoney alone (no client passed in) → play money is used
  */
 import "dotenv/config";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { prisma, PaymentType, PaymentStatus, VerificationStatus } from "@repo/db";
+import { config } from "../config.js";
 import { MpesaService } from "../services/mpesa.service.js";
 import { WithdrawalService } from "../services/withdrawal.service.js";
 import { WalletService } from "../services/wallet.service.js";
@@ -93,5 +95,28 @@ test("Play-money payments (real Postgres)", async (t) => {
 
     assert.equal(await balance(), before);
     assert.equal(await prisma.paymentTransaction.count({ where: { userId, status: PaymentStatus.SUCCEEDED } }), txCount);
+  });
+
+  await t.test("PM-4: the playmoney setting alone selects the play-money clients", async (t) => {
+    // The suite runs with "mpesa" (see setup-env.ts), so switch the setting for
+    // this test only and always put it back, even if an assertion fails.
+    const original = config.paymentProvider;
+    t.after(() => { config.paymentProvider = original; });
+    config.paymentProvider = "playmoney";
+
+    const before = await balance();
+
+    // No client is passed in: the services must choose it from the setting.
+    const deposit = await new MpesaService({ redis: null, queue: null, walletService })
+      .initiateDeposit(userId, 500, phone);
+    assert.ok(deposit.checkoutRequestId.startsWith("PLAY-DEP-"));
+    assert.equal(await balance(), before + 500);
+
+    const withdrawal = await new WithdrawalService({ redis: null, queue: null, walletService })
+      .requestWithdrawal(userId, 200, phone);
+    const tx = await prisma.paymentTransaction.findUniqueOrThrow({ where: { id: withdrawal.withdrawalId } });
+    assert.equal(tx.status, PaymentStatus.SUCCEEDED);
+    assert.equal(withdrawal.message, "Play money withdrawal completed");
+    assert.equal(await balance(), before + 300);
   });
 });
