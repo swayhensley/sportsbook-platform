@@ -9,7 +9,8 @@
     "src/services/platform-config.service.ts",
     "src/services/withdrawal.service.ts",
     "src/services/mpesa.service.ts",
-    "src/services/casino.service.ts"
+    "src/services/casino.service.ts",
+    "src/services/demo-casino.service.ts"
   ],
   "branches": 100,
   "per-file": true,

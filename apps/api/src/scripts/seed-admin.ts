@@ -2,9 +2,9 @@
  * One-time admin seed script.
  *
  * Usage:
- *   SEED_ADMIN_EMAIL=gakuyajefferson@gmail.com \
- *   SEED_ADMIN_PASSWORD='Term!to900.' \
- *   SEED_ADMIN_PHONE=0713070350 \
+ *   SEED_ADMIN_EMAIL=you@example.com \
+ *   SEED_ADMIN_PASSWORD='<choose-a-strong-password>' \
+ *   SEED_ADMIN_PHONE=0700000000 \
  *   pnpm --filter @repo/api exec tsx src/scripts/seed-admin.ts
  *
  * Idempotent — re-running promotes an existing user to ADMIN without error.

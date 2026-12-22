@@ -2,7 +2,7 @@
  * Dev/test wallet credit script.
  *
  * Usage:
- *   CREDIT_EMAIL=jeffersongakuya@gmail.com \
+ *   CREDIT_EMAIL=you@example.com \
  *   CREDIT_AMOUNT=5000 \
  *   pnpm --filter @repo/api exec tsx src/scripts/credit-wallet.ts
  *

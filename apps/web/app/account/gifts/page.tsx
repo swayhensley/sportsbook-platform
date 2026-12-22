@@ -33,7 +33,7 @@ export default function GiftsPage() {
   const [vouchers, setVouchers] = useState<Voucher[]>([
     {
       id: "v1",
-      code: "UNDA100",
+      code: "WELCOME100",
       title: "KES 100 Free Bet Voucher",
       description: "Applies to accumulator bets with 3+ selections and 1.50 minimum odds per leg.",
       value: "KES 100",

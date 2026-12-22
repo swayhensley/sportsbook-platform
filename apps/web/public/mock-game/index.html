@@ -352,7 +352,7 @@
         <div class="bet-controls">
           <div class="input-stake-wrapper">
             <span>KES</span>
-            <input type="number" id="stake-input" class="input-stake" value="10" min="1" max="10000" oninput="validateStakeInput()">
+            <input type="number" id="stake-input" class="input-stake" value="10" min="10" max="10000" oninput="validateStakeInput()">
           </div>
           <button id="main-action-btn" class="btn-action spin" onclick="triggerMainAction()">Spin</button>
         </div>
@@ -386,9 +386,8 @@
     // Crash game specific variables
     let crashAnimationId = null;
     let crashMultiplier = 1.00;
-    let crashTarget = 0;
     let currentRoundId = "";
-    let currentBetKey = "";
+    let crashPollId = null;
     let planeX = 0;
     let planeY = 0;
     let points = [];
@@ -399,9 +398,31 @@
       setupVisualScreen();
     });
 
-    // Helper to generate UUIDs
-    function generateId() {
-      return Math.floor(Math.random() * 100000000).toString();
+    // The server decides every outcome and moves the money. This page only sends the
+    // stake or "cash out" and shows the answer. The session cookie identifies the
+    // player; the CSRF cookie is echoed in a header, as the rest of the app does.
+    async function callGame(path, body) {
+      const csrf = document.cookie.split("; ").find((c) => c.startsWith("sportsbook_platform_csrf="));
+      const res = await fetch(`${API_BASE}/games/${path}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrf ? decodeURIComponent(csrf.slice(csrf.indexOf("=") + 1)) : ""
+        },
+        credentials: "include",
+        body: JSON.stringify(body || {})
+      });
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error || "Request rejected");
+      availableBalance = Number(json.data.balance);
+      return json.data;
+    }
+
+    function unlockControls() {
+      isPlaying = false;
+      document.getElementById("main-action-btn").disabled = false;
+      document.getElementById("stake-input").disabled = false;
+      document.querySelectorAll(".pill-btn").forEach(b => b.disabled = false);
     }
 
     // Fetch user balance on load
@@ -506,148 +527,46 @@
       document.getElementById("stake-input").disabled = true;
       document.querySelectorAll(".pill-btn").forEach(b => b.disabled = true);
 
-      // Debit player wallet via seamless webhook
-      currentRoundId = `round_${generateId()}`;
-      currentBetKey = `debit_key_${generateId()}`;
-
-      logStatus(`Debiting KES ${stake}...`, "gold");
+      logStatus(`Placing KES ${stake}...`, "gold");
 
       try {
-        const res = await fetch(`${API_BASE}/webhooks/providers/${providerSlug}/debit`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          credentials: "include",
-          body: JSON.stringify({
-            userId,
-            sessionId,
-            roundId: currentRoundId,
-            amount: stake,
-            reference: `BET:${currentRoundId}`,
-            idempotencyKey: currentBetKey
-          })
-        });
-
-        const json = await res.json();
-        if (!json.success) {
-          throw new Error(json.error || "Debit webhook rejected");
-        }
-
-        availableBalance = Number(json.balance);
-        updateBalanceUI(availableBalance);
-
         if (gameType === "CRASH") {
+          const round = await callGame(`sessions/${sessionId}/crash`, { stake });
+          currentRoundId = round.roundId;
+          updateBalanceUI(availableBalance);
           startCrashRound(stake);
         } else {
-          startSlotSpin(stake);
+          startSlotSpin(stake, await callGame(`sessions/${sessionId}/spin`, { stake }));
         }
       } catch (err) {
         console.error("Bet placement failed:", err);
         logStatus(`Bet failed: ${err.message}`, "red");
-        isPlaying = false;
-        document.getElementById("main-action-btn").disabled = false;
-        document.getElementById("stake-input").disabled = false;
-        document.querySelectorAll(".pill-btn").forEach(b => b.disabled = false);
+        unlockControls();
       }
     }
 
-    // ── SLOT MACHINE MATHS & ANIMATION ──
-    function startSlotSpin(stake) {
+    // ── SLOT ANIMATION (the result is already decided by the server) ──
+    function startSlotSpin(stake, result) {
       logStatus("Spinning reels...", "gold");
+      const reels = [1, 2, 3].map((n) => document.getElementById(`reel-${n}`));
+      reels.forEach((reel) => reel.classList.add("spinning"));
 
-      const symbols = ["🍒", "🍋", "🍊", "🍇", "🔔", "💎", "⭐"];
-      const r1 = document.getElementById("reel-1");
-      const r2 = document.getElementById("reel-2");
-      const r3 = document.getElementById("reel-3");
+      reels.forEach((reel, i) => {
+        setTimeout(() => {
+          reel.classList.remove("spinning");
+          reel.innerText = result.symbols[i];
+          if (i < reels.length - 1) return;
 
-      r1.classList.add("spinning");
-      r2.classList.add("spinning");
-      r3.classList.add("spinning");
-
-      // Resolve random outcome
-      const winChance = Math.random();
-      let payout = 0;
-      let symbolCombination = [];
-
-      if (winChance < 0.35) {
-        // WIN (35% probability)
-        const winSymbol = symbols[Math.floor(Math.random() * symbols.length)];
-        symbolCombination = [winSymbol, winSymbol, winSymbol];
-        
-        // Multiplier based on symbol rarity
-        let multiplier = 2.0;
-        if (winSymbol === "💎") multiplier = 10.0;
-        else if (winSymbol === "⭐") multiplier = 5.0;
-        else if (winSymbol === "🔔") multiplier = 3.5;
-
-        payout = parseFloat((stake * multiplier).toFixed(2));
-      } else {
-        // LOSS (65%)
-        // Random different symbols
-        let s1 = symbols[Math.floor(Math.random() * symbols.length)];
-        let s2 = symbols[Math.floor(Math.random() * (symbols.length - 1))];
-        if (s1 === s2) s2 = symbols[(symbols.indexOf(s1) + 1) % symbols.length];
-        let s3 = symbols[Math.floor(Math.random() * symbols.length)];
-
-        symbolCombination = [s1, s2, s3];
-        payout = 0;
-      }
-
-      setTimeout(async () => {
-        // Stop reels and display outcomes
-        r1.classList.remove("spinning");
-        r1.innerText = symbolCombination[0];
-
-        setTimeout(async () => {
-          r2.classList.remove("spinning");
-          r2.innerText = symbolCombination[1];
-
-          setTimeout(async () => {
-            r3.classList.remove("spinning");
-            r3.innerText = symbolCombination[2];
-
-            // Trigger Credit payout webhook
-            logStatus(`Crediting KES ${payout}...`, "gold");
-            try {
-              const res = await fetch(`${API_BASE}/webhooks/providers/${providerSlug}/credit`, {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json"
-                },
-                credentials: "include",
-                body: JSON.stringify({
-                  userId,
-                  sessionId,
-                  roundId: currentRoundId,
-                  amount: payout,
-                  reference: `PAYOUT:${currentRoundId}`,
-                  idempotencyKey: `credit_key_${generateId()}`
-                })
-              });
-
-              const json = await res.json();
-              if (!json.success) throw new Error(json.error || "Credit webhook failed");
-
-              availableBalance = Number(json.balance);
-              updateBalanceUI(availableBalance);
-
-              if (payout > 0) {
-                logStatus(`BIG WIN! Credited KES ${payout.toFixed(2)} (+${(payout / stake).toFixed(1)}x)!`, "green");
-              } else {
-                logStatus("No win. Spin again!", "red");
-              }
-            } catch (err) {
-              logStatus(`Payout error: ${err.message}`, "red");
-            } finally {
-              isPlaying = false;
-              document.getElementById("main-action-btn").disabled = false;
-              document.getElementById("stake-input").disabled = false;
-              document.querySelectorAll(".pill-btn").forEach(b => b.disabled = false);
-            }
-          }, 400);
-        }, 400);
-      }, 1000);
+          const payout = Number(result.payout);
+          updateBalanceUI(availableBalance);
+          if (payout > 0) {
+            logStatus(`BIG WIN! Credited KES ${payout.toFixed(2)} (${(payout / stake).toFixed(1)}x)!`, "green");
+          } else {
+            logStatus("No win. Spin again!", "red");
+          }
+          unlockControls();
+        }, 1000 + i * 400);
+      });
     }
 
     // ── AVIATOR / CRASH SIMULATION ──
@@ -689,18 +608,6 @@
     function startCrashRound(stake) {
       logStatus("Plane is taking off...", "gold");
       
-      // Determine crash target (random mathematically clustered around low multiplier)
-      const roll = Math.random();
-      if (roll < 0.15) {
-        crashTarget = 1.00 + Math.random() * 0.10; // Instacrash
-      } else if (roll < 0.6) {
-        crashTarget = 1.10 + Math.random() * 0.90; // Low multipliers 1.1x to 2.0x
-      } else if (roll < 0.9) {
-        crashTarget = 2.00 + Math.random() * 2.00; // Medium multipliers 2x to 4x
-      } else {
-        crashTarget = 4.00 + Math.random() * 10.00; // High multipliers 4x to 14x
-      }
-      
       crashMultiplier = 1.00;
       planeX = 20;
       planeY = canvas.height - 20;
@@ -716,6 +623,17 @@
       txt.className = "multiplier-text";
       txt.innerText = "1.00x";
 
+      // Only the server knows the crash point, so ask it whether the plane still flies.
+      const roundId = currentRoundId;
+      crashPollId = setInterval(async () => {
+        try {
+          const state = await callGame(`rounds/${roundId}/status`);
+          if (state.status === "CRASHED" && isPlaying && roundId === currentRoundId) showCrash(state);
+        } catch (err) {
+          console.error("Round status check failed:", err);
+        }
+      }, 500);
+
       // Start animation loop
       const startTime = performance.now();
       
@@ -723,15 +641,9 @@
         const elapsed = (now - startTime) / 1000;
         
         // Multiplier grows exponentially over time
-        // M = 1.05 ^ (time)
+        // M = 1.09 ^ (time) — the same curve the server uses
         crashMultiplier = parseFloat(Math.pow(1.09, elapsed).toFixed(2));
         
-        if (crashMultiplier >= crashTarget) {
-          // CRASH POINT REACHED!
-          triggerCrash(stake);
-          return;
-        }
-
         // Update Text
         txt.innerText = `${crashMultiplier.toFixed(2)}x`;
         mainBtn.innerText = `Cash Out (${(stake * crashMultiplier).toFixed(0)} KES)`;
@@ -775,97 +687,48 @@
       crashAnimationId = requestAnimationFrame(loop);
     }
 
-    async function triggerCrash(stake) {
+    function stopFlight() {
       cancelAnimationFrame(crashAnimationId);
+      clearInterval(crashPollId);
       isPlaying = false;
+      document.getElementById("main-action-btn").disabled = true;
+    }
 
-      // Update UI to crash state
+    function showCrash(state) {
+      stopFlight();
       const txt = document.getElementById("crash-multiplier-text");
       txt.className = "multiplier-text crashed";
-      txt.innerText = `FLEW AWAY @ ${crashTarget.toFixed(2)}x`;
+      txt.innerText = `FLEW AWAY @ ${state.multiplier}x`;
 
       const mainBtn = document.getElementById("main-action-btn");
       mainBtn.innerText = "Crashed";
       mainBtn.className = "btn-action spin";
-      mainBtn.disabled = true;
 
-      logStatus(`Crashed! Submitting $0 credit round callback...`, "red");
-
-      try {
-        const res = await fetch(`${API_BASE}/webhooks/providers/${providerSlug}/credit`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          credentials: "include",
-          body: JSON.stringify({
-            userId,
-            sessionId,
-            roundId: currentRoundId,
-            amount: 0,
-            reference: `LOSS:${currentRoundId}`,
-            idempotencyKey: `credit_key_${generateId()}`
-          })
-        });
-
-        const json = await res.json();
-        availableBalance = Number(json.balance);
-        updateBalanceUI(availableBalance);
-        
-        logStatus(`Flew away at ${crashTarget.toFixed(2)}x. Bet Lost!`, "red");
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setTimeout(resetControlsAfterCrash, 2000);
-      }
+      updateBalanceUI(availableBalance);
+      logStatus(`Flew away at ${state.multiplier}x. Bet Lost!`, "red");
+      setTimeout(resetControlsAfterCrash, 2000);
     }
 
     async function cashOutRound() {
-      cancelAnimationFrame(crashAnimationId);
-      isPlaying = false;
-
-      const payout = parseFloat((parseFloat(document.getElementById("stake-input").value) * crashMultiplier).toFixed(2));
-
-      // Freeze visual multiplier display
-      const txt = document.getElementById("crash-multiplier-text");
-      txt.className = "multiplier-text cashed-out";
-      txt.innerText = `CASHED OUT @ ${crashMultiplier.toFixed(2)}x`;
-
-      const mainBtn = document.getElementById("main-action-btn");
-      mainBtn.innerText = `Cashing Out...`;
-      mainBtn.disabled = true;
-
-      logStatus(`Cashing out KES ${payout.toFixed(2)}...`, "gold");
+      stopFlight();
+      document.getElementById("main-action-btn").innerText = "Cashing Out...";
+      logStatus("Cashing out...", "gold");
 
       try {
-        const res = await fetch(`${API_BASE}/webhooks/providers/${providerSlug}/credit`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          credentials: "include",
-          body: JSON.stringify({
-            userId,
-            sessionId,
-            roundId: currentRoundId,
-            amount: payout,
-            reference: `WIN:${currentRoundId}`,
-            idempotencyKey: `credit_key_${generateId()}`
-          })
-        });
-
-        const json = await res.json();
-        if (!json.success) throw new Error(json.error);
-
-        availableBalance = Number(json.balance);
+        const state = await callGame(`rounds/${currentRoundId}/cashout`);
+        if (state.status === "CRASHED") {
+          showCrash(state);
+          return;
+        }
+        const txt = document.getElementById("crash-multiplier-text");
+        txt.className = "multiplier-text cashed-out";
+        txt.innerText = `CASHED OUT @ ${state.multiplier}x`;
         updateBalanceUI(availableBalance);
-
-        logStatus(`SUCCESS! Cashed out KES ${payout.toFixed(2)} (+${crashMultiplier.toFixed(2)}x)`, "green");
+        logStatus(`SUCCESS! Cashed out KES ${state.payout} (${state.multiplier}x)`, "green");
       } catch (err) {
         logStatus(`Cashout failed: ${err.message}`, "red");
-      } finally {
-        setTimeout(resetControlsAfterCrash, 2000);
       }
+      setTimeout(resetControlsAfterCrash, 2000);
     }
 
     function resetControlsAfterCrash() {

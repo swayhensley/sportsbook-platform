@@ -1,7 +1,6 @@
-import { Worker } from "bullmq";
 import { SettlementService } from "../services/settlement.service.js";
 import { SettlementDlqService } from "../services/settlement-dlq.service.js";
-import { redisConnection } from "../queues.js";
+import type { JobHandlers } from "./platform.worker.js";
 
 /**
  * The shape of a failed SETTLE_BET job we need to triage. Declared locally so
@@ -47,63 +46,31 @@ export async function recordSettleBetFinalFailure(
 }
 
 /**
- * BullMQ worker for per-bet settlement evaluation.
- *
- * Processes SETTLE_BET jobs enqueued by settleEvent() after it grades the
- * legs belonging to a specific event. The job payload is { betId: string }.
+ * SETTLE_BET — final evaluation of one bet, enqueued by settleEvent() after it
+ * grades the legs belonging to a specific event. Payload: { betId: string }.
  *
  * settleBet() is idempotent: if the bet is already settled (or still has OPEN
  * legs from other events), it returns early without crediting the wallet.
- * Duplicate jobs for the same bet are therefore safe and produce no side effects.
- *
- * concurrency: 5 — each bet settles in its own transaction so concurrent
- * evaluation across different bets is safe.
+ * Duplicate jobs for the same bet are therefore safe and produce no side effects,
+ * and each bet settles in its own transaction, so bets can settle concurrently.
  */
-export function createSettleBetWorker(): Worker | null {
-  if (!redisConnection) return null;
-
-  const service = new SettlementService();
-  const dlq = new SettlementDlqService({ settlementService: service });
-
-  const worker = new Worker(
-    "platform",
-    async (job) => {
-      if (job.name !== "SETTLE_BET") return;
-      await service.settleBet(job.data.betId);
+export function settleBetHandlers(
+  service = new SettlementService(),
+  dlq = new SettlementDlqService({ settlementService: service })
+): JobHandlers {
+  return {
+    SETTLE_BET: {
+      process: async (job) => {
+        await service.settleBet(job.data.betId);
+      },
+      onFailed: async (job, err) => {
+        const wrote = await recordSettleBetFinalFailure(job, err, dlq);
+        console.error(
+          `[settle-bet-worker] job ${job.id} failed:`,
+          err.message,
+          wrote ? "— moved to settlement DLQ" : "(retries remain)"
+        );
+      },
     },
-    {
-      connection: redisConnection,
-      concurrency: 5,
-    }
-  );
-
-  worker.on("failed", async (job, err) => {
-    if (!job) return;
-    try {
-      const wrote = await recordSettleBetFinalFailure(
-        {
-          id: job.id,
-          name: job.name,
-          data: job.data,
-          attemptsMade: job.attemptsMade,
-          opts: { attempts: job.opts.attempts },
-        },
-        err,
-        dlq
-      );
-      console.error(
-        `[settle-bet-worker] job ${job.id} failed:`,
-        err.message,
-        wrote ? "— moved to settlement DLQ" : "(retries remain)"
-      );
-    } catch (dbErr) {
-      console.error("[settle-bet-worker] failed to write DLQ entry:", dbErr);
-    }
-  });
-
-  worker.on("error", (err) => {
-    console.error("[settle-bet-worker] error:", err.message);
-  });
-
-  return worker;
+  };
 }

@@ -1,4 +1,3 @@
-import { Worker } from "bullmq";
 import { platformQueue, redisConnection } from "../queues.js";
 import { redis } from "../redis.js";
 import { OddsIngestService } from "../services/odds/odds-ingest.service.js";
@@ -13,6 +12,7 @@ import {
 import type { OddsProvider } from "@repo/shared";
 import { prisma } from "@repo/db";
 import { EventStatus } from "@repo/db";
+import type { JobHandlers } from "../workers/platform.worker.js";
 
 type UrgencyBucket = "LIVE" | "IMMINENT" | "TODAY" | "FUTURE" | "IDLE";
 
@@ -297,7 +297,11 @@ async function runAdaptiveTick(ingestService: OddsIngestService): Promise<void> 
 // ─────────────────────────────────────────────────────────────────────────────
 
 
-export async function initOddsJobs() {
+/**
+ * Schedules the adaptive odds tick and returns its handler for the platform worker.
+ * Without Redis there is no worker, so a timer runs the tick instead.
+ */
+export async function initOddsJobs(): Promise<JobHandlers> {
   const provider         = buildProvider();
   const oddsIngestService = new OddsIngestService(provider);
 
@@ -316,22 +320,6 @@ export async function initOddsJobs() {
   );
 
   if (redisConnection) {
-    const worker = new Worker(
-      "platform",
-      async (job) => {
-        if (job.name === TICK_JOB_NAME) {
-          await runAdaptiveTick(oddsIngestService);
-        } else if (job.name === "ODDS_COMPILED") {
-          // handled downstream; no action needed here
-        }
-      },
-      { connection: redisConnection }
-    );
-
-    worker.on("error", (err) => {
-      console.error("[odds-ingest-worker] error:", err.message);
-    });
-
     if (platformQueue) {
       // Remove any stale ODDS_INGEST or ODDS_CHECK schedulers to avoid duplicates
       const schedulers = await platformQueue.getJobSchedulers();
@@ -367,4 +355,8 @@ export async function initOddsJobs() {
       });
     }, 30_000);
   }
+
+  return {
+    [TICK_JOB_NAME]: { process: () => runAdaptiveTick(oddsIngestService) },
+  };
 }

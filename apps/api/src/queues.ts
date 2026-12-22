@@ -1,6 +1,9 @@
 import { Queue } from "bullmq";
 import { config } from "./config.js";
 
+/** Shared by the producers and the single consumer (workers/platform.worker.ts). */
+export const PLATFORM_QUEUE_NAME = "platform";
+
 export function getRedisConnection(url: string) {
   const parsed = new URL(url);
 
@@ -22,7 +25,7 @@ export const redisConnection = config.redisUrl ? getRedisConnection(config.redis
 // instance is not needed in that context.
 export const platformQueue =
   redisConnection && process.env.NODE_ENV !== "test"
-    ? new Queue("platform", { connection: redisConnection })
+    ? new Queue(PLATFORM_QUEUE_NAME, { connection: redisConnection })
     : null;
 
 // Required in production: BullMQ Queue surfaces internal ioredis connection

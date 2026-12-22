@@ -3,7 +3,7 @@ import { Redis } from "ioredis";
 import { Queue } from "bullmq";
 import { WalletService } from "./wallet.service.js";
 import { calculateKenyaTax } from "./bet.service.js";
-import { prisma, BetStatus, BetLegStatus, LedgerEntryType, AccountType, BalanceKind, BonusStatus, Prisma } from "@repo/db";
+import { prisma, EventStatus, BetStatus, BetLegStatus, LedgerEntryType, AccountType, BalanceKind, BonusStatus, Prisma } from "@repo/db";
 import type { SettleEventInput } from "@repo/shared";
 import { NotFoundError, ValidationError } from "@repo/shared";
 import { redis as redisSingleton } from "../redis.js";
@@ -176,6 +176,12 @@ export class SettlementService {
 
     const externalId = event.externalId ?? eventId;
     const playedAt = new Date();
+
+    // Close the event first, so nobody can bet on a result that is already known.
+    await this.db.sportEvent.update({
+      where: { id: eventId },
+      data: { status: EventStatus.SETTLED },
+    });
     await this.db.matchResult.upsert({
       where: { sportKey_externalId: { sportKey: event.sport.slug, externalId } },
       update: { homeScore: score.homeScore, awayScore: score.awayScore, playedAt },

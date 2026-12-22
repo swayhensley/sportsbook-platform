@@ -154,6 +154,16 @@ export class BetService {
           `Event ${selection.market.event.name} has already ended`
         );
       }
+      // A pre-match event closes at kickoff. In-play betting stays open: the odds
+      // feed moves those events to LIVE and keeps refreshing their prices.
+      if (
+        selection.market.event.status === "SCHEDULED" &&
+        selection.market.event.startsAt <= new Date()
+      ) {
+        throw new BetRejectedError(
+          `Event ${selection.market.event.name} has already started`
+        );
+      }
 
       // ── 5. Odds freshness ──────────────────────────────────────────────────
       const liveOdds = await this.oddsQueryService.getSelectionOdds(item.selectionId);

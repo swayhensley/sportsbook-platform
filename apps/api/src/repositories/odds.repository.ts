@@ -103,7 +103,11 @@ export class OddsRepository {
           homeName: data.homeName ?? existing.homeName,
           awayName: data.awayName ?? existing.awayName,
           startsAt: data.startsAt,
-          status: data.status ?? existing.status,
+          // A feed that still lists a finished match must not reopen it for betting.
+          status:
+            existing.status === EventStatus.SETTLED || existing.status === EventStatus.CANCELLED
+              ? existing.status
+              : data.status ?? existing.status,
           metadata: data.metadata ? { ...(existing.metadata as object ?? {}), ...data.metadata } : existing.metadata,
         },
       });

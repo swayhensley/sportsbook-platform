@@ -1,4 +1,4 @@
-import { prisma, EventStatus, MarketStatus, SelectionStatus } from "@repo/db";
+import { prisma, EventStatus, MarketStatus, MarketType, SelectionStatus } from "@repo/db";
 
 async function main() {
   console.log("Seeding E2E test sports data...");
@@ -64,22 +64,24 @@ async function main() {
   // 3. Create Markets
   const marketLib = await prisma.market.upsert({
     where: { eventId_providerMarketId: { eventId: eventLib.id, providerMarketId: "h2h" } },
-    update: { name: "Match Winner", status: MarketStatus.OPEN },
+    update: { name: "Match Winner", marketType: MarketType.ONE_X_TWO, status: MarketStatus.OPEN },
     create: {
       eventId: eventLib.id,
       providerMarketId: "h2h",
       name: "Match Winner",
+      marketType: MarketType.ONE_X_TWO,
       status: MarketStatus.OPEN,
     },
   });
 
   const marketWc = await prisma.market.upsert({
     where: { eventId_providerMarketId: { eventId: eventWc.id, providerMarketId: "h2h" } },
-    update: { name: "Match Winner", status: MarketStatus.OPEN },
+    update: { name: "Match Winner", marketType: MarketType.ONE_X_TWO, status: MarketStatus.OPEN },
     create: {
       eventId: eventWc.id,
       providerMarketId: "h2h",
       name: "Match Winner",
+      marketType: MarketType.ONE_X_TWO,
       status: MarketStatus.OPEN,
     },
   });

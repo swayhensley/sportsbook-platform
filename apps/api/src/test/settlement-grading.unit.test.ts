@@ -19,9 +19,14 @@ function mkDb(opts: {
   betSlips?: AnyObj[];
 }) {
   const upserts: AnyObj[] = [];
+  const eventUpdates: AnyObj[] = [];
   return {
     upserts,
-    sportEvent: { findUnique: async () => opts.event ?? null },
+    eventUpdates,
+    sportEvent: {
+      findUnique: async () => opts.event ?? null,
+      update: async (args: AnyObj) => { eventUpdates.push(args); return {}; },
+    },
     matchResult: {
       findUnique: async () => opts.matchResult ?? null,
       upsert: async (args: AnyObj) => { upserts.push(args); return {}; },
@@ -48,6 +53,11 @@ test("U2: recordMatchResult uses externalId + names when present", async () => {
   assert.equal(create.externalId, "EXT1");
   assert.equal(create.homeName, "A");
   assert.equal(create.awayName, "B");
+  assert.deepEqual(
+    db.eventUpdates,
+    [{ where: { id: "ev1" }, data: { status: "SETTLED" } }],
+    "recording a result closes the event for betting"
+  );
 });
 
 test("U3: recordMatchResult falls back to eventId + empty names when null", async () => {

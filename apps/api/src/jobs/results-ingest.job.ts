@@ -151,14 +151,20 @@ async function sweepStuckBets(): Promise<void> {
  * Execute one tick of the results-ingest job.
  * Skips execution if a previous batch is still running (concurrency shield).
  */
-async function tick(): Promise<void> {
+export async function runResultsIngestTick(): Promise<void> {
   const acquired = await acquireLock();
   if (!acquired) {
     console.log("[results-ingest] Lock held by another process — skipping tick.");
     return;
   }
   try {
-    await runSettlementCycle();
+    // The sweep must run even when fetching scores fails (e.g. no ODDS_API_KEY),
+    // otherwise graded bets stay unpaid for as long as any other bet is open.
+    try {
+      await runSettlementCycle();
+    } catch (err) {
+      console.error("[results-ingest] Settlement cycle failed:", (err as Error).message);
+    }
     await sweepStuckBets();
   } finally {
     await releaseLock();
@@ -175,10 +181,10 @@ export function initResultsIngestJob(): void {
   console.log(`[results-ingest] Starting results ingest job (every ${INTERVAL_MS / 60_000} min)`);
 
   // Run immediately on startup to catch any bets that should have been settled
-  tick().catch((err) => console.error("[results-ingest] Startup tick failed:", err));
+  runResultsIngestTick().catch((err) => console.error("[results-ingest] Startup tick failed:", err));
 
   // Then run on the recurring schedule
   setInterval(() => {
-    tick().catch((err) => console.error("[results-ingest] Scheduled tick failed:", err));
+    runResultsIngestTick().catch((err) => console.error("[results-ingest] Scheduled tick failed:", err));
   }, INTERVAL_MS);
 }

@@ -14,6 +14,7 @@ import { registerTestOnlyOtpSupport } from "./routes/test-only/otp-test-support.
 import { walletRoutes } from "./routes/wallets.js";
 import { paymentRoutes } from "./routes/payments.js";
 import { gamesRoutes } from "./routes/games.js";
+import { demoGamesRoutes } from "./routes/demo-games.js";
 import { betsPlaceRoute } from "./routes/bets/place.route.js";
 import { betsV1Routes } from "./routes/bets.v1.js";
 // TODO(phase-3): generic seamless-wallet casino webhook is UNMOUNTED until the
@@ -33,10 +34,15 @@ import { adminBetsRoute } from "./routes/admin/bets.route.js";
 import { adminUsersRoute } from "./routes/admin/users.route.js";
 import { catalogRoutes } from "./routes/catalog.js";
 import { initOddsJobs } from "./jobs/odds-ingest.job.js";
-import { createSettlementWorker } from "./workers/settlement.worker.js";
-import { createSettleBetWorker } from "./workers/settle-bet.worker.js";
-import { createWebhookRetryWorker } from "./workers/webhook-retry.worker.js";
-import { createPlatformBonusWorker } from "./workers/platform-bonus.worker.js";
+import {
+  createPlatformWorker,
+  mergeJobHandlers,
+  NOTIFICATION_ONLY_HANDLERS,
+} from "./workers/platform.worker.js";
+import { settlementHandlers } from "./workers/settlement.worker.js";
+import { settleBetHandlers } from "./workers/settle-bet.worker.js";
+import { webhookRetryHandlers } from "./workers/webhook-retry.worker.js";
+import { platformBonusHandlers, schedulePlatformBonusJobs } from "./workers/platform-bonus.worker.js";
 import { dlqRoute } from "./routes/admin/dlq.route.js";
 import { ledgerReconciliationRoute } from "./routes/admin/ledger-reconciliation.route.js";
 import { paymentSwitchesRoute } from "./routes/admin/payment-switches.route.js";
@@ -142,6 +148,7 @@ const testOtpService = await registerTestOnlyOtpSupport(app, config.nodeEnv);
 await app.register(authRoutes, { prefix: "/api/v1/auth", otpService: testOtpService });
 await app.register(walletRoutes, { prefix: "/api/v1/wallets" });
 await app.register(gamesRoutes, { prefix: "/api/v1/games" });
+await app.register(demoGamesRoutes, { prefix: "/api/v1/games" });
 
 // Payments are canonical at /api/v1 ONLY (B-08 / ADR-0001 — single prefix to
 // prevent the /api vs /api/v1 divergence that caused prior route bugs).
@@ -208,11 +215,18 @@ app.get("/api/health", async (): Promise<HealthResponse> => {
 // Initialize background schedules/jobs — skip in test mode to avoid
 // calling external APIs (OddsPapi, Daraja) during E2E tests.
 if (config.nodeEnv !== "test") {
-  await initOddsJobs();
-  createSettlementWorker();
-  createSettleBetWorker();
-  createWebhookRetryWorker();
-  await createPlatformBonusWorker();
+  // One worker for the whole queue; it picks the handler by job name.
+  createPlatformWorker(
+    mergeJobHandlers(
+      await initOddsJobs(),
+      settlementHandlers(),
+      settleBetHandlers(),
+      webhookRetryHandlers(),
+      platformBonusHandlers(),
+      NOTIFICATION_ONLY_HANDLERS
+    )
+  );
+  await schedulePlatformBonusJobs();
   initReconciliationJob();
   initPalaceWalletSweepJob();
   initPalaceSyncJob();
